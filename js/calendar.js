@@ -177,6 +177,8 @@ const Calendar = (() => {
       paintSelection();
       openMark(selection);
     });
+    // Touch: sonst löst der nachfolgende Klick im eben geöffneten Dialog etwas aus
+    body.addEventListener("touchend", (e) => { if (e.target.closest(".cal-day")) e.preventDefault(); }, { passive: false });
     body.addEventListener("pointercancel", () => { drag = null; paintSelection(); });
     body.addEventListener("click", (e) => {   // Tastatur: Enter/Leertaste auf einem Tag (ohne Zeiger)
       const cell = e.target.closest(".cal-day");

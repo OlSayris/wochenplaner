@@ -13,12 +13,12 @@ $env:GH_TOKEN = gh auth token --user OlSayris
 gh repo view $repo --json name | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Repo $repo nicht erreichbar." }
 
-$s1 = Read-Host 'Neues Passwort fuer den Schluessel (mind. 8 Zeichen)' -AsSecureString
+$s1 = Read-Host 'Neues Passwort (mind. 8 Zeichen, ohne Umlaute und Leerzeichen)' -AsSecureString
 $s2 = Read-Host 'Passwort wiederholen' -AsSecureString
 $pw  = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s1))
 $pw2 = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s2))
 if ($pw -cne $pw2) { throw 'Passwoerter stimmen nicht ueberein.' }
-if ($pw.Length -lt 8) { throw 'Passwort zu kurz.' }
+if ($pw -notmatch '^[\x21-\x7E]{8,}$') { throw 'Passwort: mind. 8 Zeichen, keine Umlaute oder Leerzeichen.' }
 
 New-Item -ItemType Directory -Force $target | Out-Null
 $env:KS_PASS = $pw
@@ -35,6 +35,7 @@ gh secret list -R $repo
 
 # Ersten Build starten
 gh workflow run android.yml -R $repo
+if ($LASTEXITCODE -ne 0) { throw 'Build konnte nicht gestartet werden (Secrets sind aber gesetzt).' }
 Remove-Item Env:GH_TOKEN
 
 Write-Host ''
