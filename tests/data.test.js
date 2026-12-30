@@ -96,3 +96,8 @@ test("Markierungen: Grenzen drehen, Balken je Woche ohne Überlappung", () => {
   assert.strictEqual(M.removeMark(s, "u").marks.length, 2);
   assert.strictEqual(M.migrate(JSON.parse(JSON.stringify(s))).marks.length, 3);
 });
+
+test("Einzeltermin kennt keine ausgelassenen Tage (früher Serie)", () => {
+  const e = entry({ repeat: "none", skip: { "2026-12-30": true } });
+  assert.deepStrictEqual(M.occurrences(e, "2026-12-30", "2026-12-30"), ["2026-12-30"]);
+});

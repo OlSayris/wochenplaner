@@ -32,7 +32,13 @@ function commit(next, { redraw = true } = {}) {
 let syncTimer;
 function scheduleSync() {
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => Notify.sync(state).catch(reportNotify), 600);
+  syncTimer = setTimeout(syncNow, 600);
+}
+
+/** Bei unlesbaren Daten nichts anfassen: sonst wären alle geplanten Erinnerungen weg */
+function syncNow() {
+  clearTimeout(syncTimer);
+  if (!Store.isBroken()) Notify.sync(state).catch(reportNotify);
 }
 
 const actions = {
@@ -168,7 +174,8 @@ async function saveEntry(event) {
   const entry = cleanEntry(raw);
   $("#entryDlg").close();
   commit(upsertEntry(state, entry));
-  if (entry.date < book.monday || entry.date > addDays(book.monday, 6)) book.turnTo(mondayOf(entry.date));
+  const moved = !old || old.date !== entry.date;   // Tippfehler in einer alten Serie soll nicht zurückblättern
+  if (moved && (entry.date < book.monday || entry.date > addDays(book.monday, 6))) book.turnTo(mondayOf(entry.date));
   if (entry.reminder !== null) await confirmReminder(entry);
 }
 
@@ -177,7 +184,7 @@ async function confirmReminder(entry) {
   if (!Notify.supported) return toast("Benachrichtigungen gibt es nur in der Android-App");
   try {
     if (!(await Notify.request())) return toast("Benachrichtigungen sind nicht erlaubt. Du kannst sie in den Android-Einstellungen einschalten.");
-    await Notify.sync(state);
+    if (!Store.isBroken()) await Notify.sync(state);
     if (!planReminders({ ...state, entries: [entry] }, new Date(), { max: 1 }).length) toast("Die Erinnerungszeit liegt in der Vergangenheit");
   } catch (err) { reportNotify(err); }
 }

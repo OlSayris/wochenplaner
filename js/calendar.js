@@ -122,7 +122,9 @@ const Calendar = (() => {
   /** Dialog für eine Auswahl; vorhandene Markierungen darin stehen zum Antippen oben */
   function openMark(selection, id) {
     const found = state.marks.filter((m) => m.from <= selection.to && m.to >= selection.from);
-    const current = id ? state.marks.find((m) => m.id === id) : found.length === 1 ? found[0] : null;
+    const only = found.length === 1 ? found[0] : null;
+    const meant = only && (selection.from === selection.to || (only.from === selection.from && only.to === selection.to));
+    const current = id ? state.marks.find((m) => m.id === id) : meant ? only : null;
     $("#markList").replaceChildren(...found.map((m) => {
       const b = color(el("button", { type: "button", class: "markpick" }, el("span", { class: "dot" }), el("span", { text: m.text || rangeText(m) })), m.color);
       b.addEventListener("click", () => fillForm(m, selection));

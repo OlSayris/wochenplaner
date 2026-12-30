@@ -34,9 +34,12 @@ const Notify = (() => {
     if (!s.granted) return;
     await channel();
     const pending = (await LN.getPending()).notifications.filter((n) => Number(n.id) !== TEST_ID);
-    if (pending.length) await LN.cancel({ notifications: pending.map((n) => ({ id: n.id })) });
     const plan = planReminders(state, new Date());
+    // Erst planen (gleiche ID ersetzt), dann nur Überholtes löschen: ein Abbruch dazwischen verliert nichts
     if (plan.length) await LN.schedule({ notifications: plan.map((r) => toNative(r, s.exact)) });
+    const planned = new Set(plan.map((r) => r.id));
+    const stale = pending.filter((n) => !planned.has(Number(n.id)));
+    if (stale.length) await LN.cancel({ notifications: stale.map((n) => ({ id: n.id })) });
   }
 
   /** Immer nur ein Durchlauf gleichzeitig; kommt währenddessen ein neuer Stand, folgt genau ein weiterer */

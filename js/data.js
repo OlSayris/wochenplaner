@@ -38,7 +38,7 @@ function cleanEntry(e) {
     id: String(e.id), title: title.slice(0, 200), date: e.date, time: isTime(e.time) ? e.time : "",
     note: String(e.note || "").slice(0, 2000), color, repeat, reminder,
     until: repeat !== "none" && isDayKey(e.until) && e.until >= e.date ? e.until : "",
-    done: trueKeys(e.done), skip: trueKeys(e.skip),
+    done: trueKeys(e.done), skip: repeat === "none" ? {} : trueKeys(e.skip),
   };
 }
 

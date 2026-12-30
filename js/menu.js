@@ -45,7 +45,7 @@ async function replaceData(raw) {
     toast("Daten übernommen. Der vorige Stand ist als Sicherung gespeichert.");
   } catch (err) {
     console.warn(err);
-    toast("Das ist keine Wochenplaner-Datei. Nichts wurde geändert.");
+    toast("Übernehmen nicht möglich. Deine Daten wurden nicht geändert.");
   }
 }
 
@@ -131,7 +131,7 @@ function initMenu() {
 
 /** Beim Zurückkehren: „heute“ kann sich geändert haben, Planungsfenster nachschieben */
 function onResume() {
-  if (document.visibilityState !== "visible") return;
+  if (document.visibilityState !== "visible") return syncNow();   // vor dem Schlafen nichts liegen lassen
   if (!book.busy && !document.querySelector("dialog[open]")) book.show(book.monday);
   scheduleSync();
   checkUpdate(false);

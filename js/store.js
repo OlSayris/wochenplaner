@@ -8,7 +8,7 @@ const PLUGINS = (NATIVE && window.Capacitor.Plugins) || {};
 window.APP_VERSION = "";   // wird beim APK-Build durch scripts/build-www.js gesetzt
 
 const Store = (() => {
-  const KEY = "wochenplaner-data", FILE = "wochenplaner.json", BACKUPS_KEY = "wochenplaner-backups";
+  const KEY = "wochenplaner-data", FILE = "wochenplaner.json", SPARE = "wochenplaner.zweit.json", BACKUPS_KEY = "wochenplaner-backups";
   const VERSION_KEY = "wochenplaner-version", KEEP = 10;
   const FS = PLUGINS.Filesystem;
   let broken = false, queue = Promise.resolve();
@@ -37,7 +37,8 @@ const Store = (() => {
     try {
       await backups.write(`${dayKey(new Date())}${tag ? `_${tag}` : ""}.json`, raw);
       for (const name of (await backups.list()).slice(KEEP)) await backups.remove(name);
-    } catch (err) { console.warn("Sicherung fehlgeschlagen", err); }   // darf Start und Speichern nicht blockieren
+      return true;
+    } catch (err) { console.warn("Sicherung fehlgeschlagen", err); return false; }   // darf Start und Speichern nicht blockieren
   }
 
   /** Gelesenen Text prüfen und umwandeln; wirft bei Unsinn */
@@ -47,13 +48,26 @@ const Store = (() => {
     return migrate(data);
   }
 
-  async function readRaw() {
-    if (!FS) return localStorage.getItem(KEY);
-    try { return (await FS.readFile({ path: FILE, directory: "DATA", encoding: "utf8" })).data; }
+  async function readFileOrNull(path) {
+    try { return (await FS.readFile({ path, directory: "DATA", encoding: "utf8" })).data; }
     catch (err) {
-      if (/not exist|no such|not found/i.test(String(err && err.message))) return localStorage.getItem(KEY);
+      if (/not exist|no such|not found/i.test(String(err && err.message))) return null;
       throw err;
     }
+  }
+
+  /** → { raw, state } oder null, wenn noch nichts gespeichert ist; wirft, wenn alles Vorhandene unlesbar ist */
+  async function readStored() {
+    let failure = null;
+    const sources = FS ? [() => readFileOrNull(FILE), () => readFileOrNull(SPARE)] : [async () => localStorage.getItem(KEY)];
+    for (const read of sources) {
+      try {
+        const raw = await read();
+        if (raw !== null) return { raw, state: parse(raw) };
+      } catch (err) { failure = failure || err; }
+    }
+    if (failure) throw failure;
+    return null;
   }
 
   async function newestBackup() {
@@ -67,8 +81,8 @@ const Store = (() => {
   async function load() {
     let raw, state;
     try {
-      raw = await readRaw();
-      if (raw) state = parse(raw);
+      const stored = await readStored();
+      if (stored) ({ raw, state } = stored);
     } catch (err) {
       broken = true;
       console.warn("Daten nicht lesbar", err);
@@ -92,7 +106,7 @@ const Store = (() => {
     const json = serialize(state);
     queue = queue.then(async () => {
       try {
-        if (FS) await FS.writeFile({ path: FILE, data: json, directory: "DATA", encoding: "utf8" });
+        if (FS) for (const path of [SPARE, FILE]) await FS.writeFile({ path, data: json, directory: "DATA", encoding: "utf8" });
         else localStorage.setItem(KEY, json);
         return true;
       } catch (err) { console.warn("Speichern fehlgeschlagen", err); return false; }
@@ -103,11 +117,13 @@ const Store = (() => {
   /** Bewusstes Ersetzen (Import, Wiederherstellen): vorher sichern, Sperre aufheben */
   async function replace(current, raw) {
     const next = parse(raw);
-    if (!broken) await backup(serialize(current), "vor-Ersetzen");
+    const now = new Date(), time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(pad2).join(".");
+    if (!broken && !(await backup(serialize(current), `vor-Ersetzen-${time}`))) throw new Error("Sicherung fehlgeschlagen");
+    const wasBroken = broken;
     broken = false;
-    await save(next);
+    if (!(await save(next))) { broken = wasBroken; throw new Error("Speichern fehlgeschlagen"); }
     return next;
   }
 
-  return { load, save, replace, serialize, listBackups: () => backups.list(), readBackup: (n) => backups.read(n) };
+  return { load, save, replace, serialize, isBroken: () => broken, listBackups: () => backups.list(), readBackup: (n) => backups.read(n) };
 })();

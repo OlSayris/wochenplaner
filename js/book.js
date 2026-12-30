@@ -5,7 +5,7 @@
 function createBook(stage, { renderPage, onMount, onChange }) {
   const TURN_AT = 0.22, FLICK = 0.45 /* px pro ms */, DURATION = 380;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let monday = null, page = null, busy = false, drag = null, swallowClick = false;
+  let monday = null, page = null, busy = false, drag = null, swallowClick = false, timer = 0;
 
   /** progress 0 = flach aufgeschlagen, 1 = ganz umgeblättert */
   function pose(el, progress) {
@@ -14,6 +14,9 @@ function createBook(stage, { renderPage, onMount, onChange }) {
   }
 
   function show(next) {
+    clearTimeout(timer);   // laufendes Blättern abbrechen, sonst käme danach der alte Stand zurück
+    busy = false;
+    drag = null;
     monday = next;
     const scroll = page && page.dataset.week === next ? page.scrollTop : 0;
     page = renderPage(next);
@@ -39,14 +42,15 @@ function createBook(stage, { renderPage, onMount, onChange }) {
     turn.turning.classList.add("animate");
     void turn.turning.offsetWidth;   // Ausgangslage übernehmen, damit die Bewegung sichtbar ist
     pose(turn.turning, turn.dir > 0 ? Number(complete) : Number(!complete));
-    setTimeout(() => {
+    if (complete) { monday = turn.target; onChange(monday); }   // gilt sofort
+    const previous = page;
+    page = complete ? turn.other : page;
+    timer = setTimeout(() => {
       busy = false;
-      const keep = complete ? turn.other : page;
+      const keep = complete ? turn.other : previous;
       keep.classList.remove("under", "animate");
       pose(keep, 0);
       stage.replaceChildren(keep);
-      page = keep;
-      if (complete) { monday = turn.target; onChange(monday); }
     }, reduced.matches ? 0 : DURATION);
   }
 

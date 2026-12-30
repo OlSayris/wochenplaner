@@ -7,6 +7,8 @@ Alle Daten bleiben auf dem Gerät.
 [Neueste APK herunterladen](https://github.com/OlSayris/wochenplaner/releases/latest/download/wochenplaner.apk),
 auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Updates meldet die App selbst.
 
+![QR-Code zum Download](wochenplaner-qr.png)
+
 ## Funktionen
 - Gesamtkalender (Monat und Jahr) mit Kalenderwochen; Zeiträume markieren und beschriften
 - Eine Woche pro Blatt, wischen zum Blättern, rotes Lesebändchen zurück zu heute
