@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Wochenplaner</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="cover">
+  <h1 id="title">Wochenplaner</h1>
+  <button type="button" id="btnMenu" class="iconbtn" aria-label="Einstellungen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+</header>
+
+<div id="updBar" class="updbar" hidden>
+  <span id="updText"></span>
+  <button type="button" id="updBtn">Aktualisieren</button>
+</div>
+
+<main class="book">
+  <div id="stage" class="stage"></div>
+  <button type="button" id="ribbon" class="ribbon" aria-label="Zur aktuellen Woche"><span>Heute</span></button>
+</main>
+
+<nav class="bar">
+  <button type="button" id="btnPrev" class="iconbtn" aria-label="Vorige Woche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button type="button" id="btnCal" class="calbtn">Kalender</button>
+  <button type="button" id="btnNext" class="iconbtn" aria-label="Nächste Woche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button type="button" id="btnAdd" class="addbtn">Neuer Eintrag</button>
+</nav>
+
+<dialog id="calDlg" class="calendar">
+  <div class="cal-nav">
+    <button type="button" id="calPrev" class="iconbtn" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="calTitle"></h2>
+    <button type="button" id="calNext" class="iconbtn" aria-label="Weiter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-mode="month">Monat</button>
+    <button type="button" role="tab" data-mode="year">Jahr</button>
+  </div>
+  <div id="calBody"></div>
+  <div class="actions"><button type="button" id="calToday">Heute</button><span class="spacer"></span><button type="button" class="primary" data-close>Schließen</button></div>
+</dialog>
+
+<dialog id="entryDlg">
+  <form id="entryForm" novalidate>
+    <h2 id="entryHead">Neuer Eintrag</h2>
+    <label>Titel<input id="fTitle" maxlength="200" autocomplete="off"></label>
+    <div class="row">
+      <label><span id="dateLabel">Datum</span><input type="date" id="fDate"></label>
+      <label>Uhrzeit (optional)<input type="time" id="fTime"></label>
+    </div>
+    <div class="row">
+      <label>Erinnerung<select id="fReminder"></select></label>
+      <label>Wiederholen<select id="fRepeat"></select></label>
+    </div>
+    <label id="untilWrap">Wiederholen bis (leer = immer)<input type="date" id="fUntil"></label>
+    <fieldset class="chips"><legend>Farbe: <span id="colorName"></span></legend><div id="fColors"></div></fieldset>
+    <label>Notiz<textarea id="fNote" rows="1" maxlength="2000"></textarea></label>
+    <p id="seriesHint" class="hint" hidden>Änderungen gelten für die ganze Serie.</p>
+    <p id="formError" class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="btnDeleteOne" class="danger" hidden>Nur diesen Termin löschen</button>
+      <button type="button" id="btnDelete" class="danger" hidden>Löschen</button>
+      <span class="spacer"></span>
+      <button type="button" data-close>Abbrechen</button>
+      <button type="submit" class="primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="menuDlg">
+  <h2>Einstellungen</h2>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="notif" aria-selected="true">Erinnern</button>
+    <button type="button" role="tab" data-tab="colors" aria-selected="false">Farben</button>
+    <button type="button" role="tab" data-tab="data" aria-selected="false">Daten</button>
+  </div>
+  <section data-panel="notif">
+    <p id="notifState" class="hint"></p>
+    <div class="actions start">
+      <button type="button" id="btnAllow">Benachrichtigungen erlauben</button>
+      <button type="button" id="btnExact">Pünktliche Alarme erlauben</button>
+      <button type="button" id="btnTest">Test-Benachrichtigung</button>
+    </div>
+    <label>Uhrzeit für Erinnerungen an ganztägige Einträge<input type="time" id="allDayTime"></label>
+  </section>
+  <section data-panel="colors" hidden>
+    <div id="catNames"></div>
+  </section>
+  <section data-panel="data" hidden>
+    <p class="hint">Alles bleibt auf diesem Gerät. Die App sichert täglich und vor jedem Update.</p>
+    <div class="actions start">
+      <button type="button" id="btnExport">Daten exportieren</button>
+      <label class="filebtn">Daten importieren<input type="file" id="fileImport" accept=".json,application/json"></label>
+    </div>
+    <label>Sicherung wiederherstellen<select id="backupList"></select></label>
+    <p class="hint" id="version">Version wird geladen</p>
+    <div class="actions start"><button type="button" id="btnUpdate">Nach Updates suchen</button></div>
+  </section>
+  <div class="actions"><button type="button" class="primary" data-close>Fertig</button></div>
+</dialog>
+
+<dialog id="dayDlg">
+  <h2 id="dayHead"></h2>
+  <div id="dayPresets" class="presets" aria-label="Art des Tages"></div>
+  <button type="button" id="dayRange">Zeitraum oder eigener Text</button>
+  <ul id="dayList" class="daylist"></ul>
+  <div class="actions"><button type="button" data-close>Schließen</button><button type="button" id="dayAdd" class="primary">Neuer Eintrag</button></div>
+</dialog>
+
+<dialog id="markDlg">
+  <form id="markForm" novalidate>
+    <h2 id="markHead">Neue Markierung</h2>
+    <div id="markList" class="marklist"></div>
+    <div id="markPresets" class="presets"></div>
+    <label>Text<input id="mText" maxlength="80" autocomplete="off" placeholder="z. B. Urlaub"></label>
+    <div class="row">
+      <label>Von<input type="date" id="mFrom"></label>
+      <label>Bis<input type="date" id="mTo"></label>
+    </div>
+    <fieldset class="chips"><legend>Farbe: <span id="mColorName"></span></legend><div id="mColors"></div></fieldset>
+    <p id="mError" class="error" role="alert" hidden>Bitte wähle Von und Bis.</p>
+    <div class="actions">
+      <button type="button" id="btnMarkDelete" class="danger" hidden>Löschen</button>
+      <span class="spacer"></span>
+      <button type="button" data-close>Abbrechen</button>
+      <button type="submit" class="primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="noteDlg">
+  <h2>Notizen zur Woche</h2>
+  <textarea id="noteText" rows="8" aria-label="Notizen zur Woche"></textarea>
+  <div class="actions"><button type="button" class="primary" data-close>Fertig</button></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/dates.js"></script>
+<script src="js/data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/notify.js"></script>
+<script src="js/book.js"></script>
+<script src="js/page.js"></script>
+<script src="js/calendar.js"></script>
+<script src="js/app.js"></script>
+<script src="js/menu.js"></script>
+</body>
+</html>

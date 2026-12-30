@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.olsayris.wochenplaner",
+  "appName": "Wochenplaner",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_planner",
+      "iconColor": "#23415A"
+    }
+  }
+}

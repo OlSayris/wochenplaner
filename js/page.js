@@ -1,0 +1,114 @@
+/* Baut das Blatt einer Woche. Nutzertexte kommen nur über textContent ins Dokument. */
+"use strict";
+
+const ICON_PATHS = {
+  bell: "M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 21h4",
+  repeat: "M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4",
+};
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
+function icon(name, label) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", label);
+  path.setAttribute("d", ICON_PATHS[name]);
+  svg.append(path);
+  return svg;
+}
+
+const shortDate = (key) => `${Number(key.slice(8))}.${Number(key.slice(5, 7))}.`;
+
+function itemRow(entry, day, actions) {
+  const done = !!entry.done[day];
+  const check = el("button", { type: "button", class: "check", role: "checkbox", "aria-checked": done, "aria-label": `${entry.title} erledigt` }, el("i"));
+  check.addEventListener("click", (e) => { e.stopPropagation(); actions.toggle(entry.id, day); });
+  const open = el("button", { type: "button", class: "open" },
+    entry.time && el("time", { text: entry.time }),
+    el("span", { text: entry.title }),
+    entry.repeat !== "none" && icon("repeat", "Wiederholt sich"),
+    entry.reminder !== null && icon("bell", "Mit Erinnerung"));
+  open.addEventListener("click", (e) => { e.stopPropagation(); actions.edit(entry.id, day); });
+  const row = el("li", { class: done ? "item done" : "item" }, check, open);
+  row.style.setProperty("--c", CATEGORY_COLORS[entry.color]);
+  return row;
+}
+
+function markRow(mark, actions) {
+  const button = el("button", { type: "button", class: "tag", text: mark.text || "Markiert" });
+  button.addEventListener("click", (e) => { e.stopPropagation(); actions.mark(mark.id); });
+  const row = el("li", {}, button);
+  row.style.setProperty("--c", CATEGORY_COLORS[mark.color]);
+  return row;
+}
+
+function dayCell(day, entries, actions, marks, half) {
+  const index = weekdayIndex(day), today = day === dayKey(new Date());
+  const add = el("button", { type: "button", class: "date", "aria-label": `${WEEKDAYS_LONG[index]}, ${shortDate(day)} öffnen` },
+    el("small", { text: WEEKDAYS_SHORT[index] }), el("b", { text: String(Number(day.slice(8))) }));
+  add.addEventListener("click", () => actions.day(day));
+  const list = el("ul", { class: "items", "data-day": day },
+    ...marks.map((m) => markRow(m, actions)), ...entries.map((e) => itemRow(e, day, actions)));
+  list.addEventListener("click", () => actions.add(day));   // freie Zeile antippen
+  const cell = el(half ? "div" : "li", { class: ["day", half && "half", today && "today"].filter(Boolean).join(" ") }, add, list);
+  if (!half) cell.style.flexGrow = Math.max(2, entries.length + marks.length * 0.8);   // volle Tage bekommen mehr Platz
+  const rows = Math.min(2, entries.length + marks.length);
+  if (!half) cell.style.minHeight = `${Math.max(40, rows * 28 + 2)}px`;
+  if (marks.length) {   // Urlaub usw.: ganzer Tag in der Farbe
+    cell.classList.add("marked");
+    cell.style.setProperty("--m", CATEGORY_COLORS[marks[0].color]);
+  }
+  return cell;
+}
+
+/** Zeigt nur, was in den Tag passt; der Rest steckt hinter „+n weitere“. Erst im Dokument messbar. */
+function fitDays(page, actions) {
+  for (const list of page.querySelectorAll(".items")) {
+    const old = list.querySelector(".more");
+    if (old) old.remove();
+    const rows = [...list.children];
+    for (const r of rows) r.hidden = false;
+    if (list.scrollHeight <= list.clientHeight + 1) continue;
+    const button = el("button", { type: "button", class: "more" });
+    button.addEventListener("click", (e) => { e.stopPropagation(); actions.day(list.dataset.day); });
+    list.append(el("li", {}, button));
+    let hidden = 0;
+    do {
+      rows[rows.length - 1 - hidden].hidden = true;
+      hidden++;
+      button.textContent = hidden === rows.length ? (hidden === 1 ? "1 Eintrag" : `${hidden} Einträge`) : `+${hidden} weitere`;
+    } while (hidden < rows.length && list.scrollHeight > list.clientHeight + 1);
+  }
+}
+
+function buildPage(state, monday, actions) {
+  const agenda = weekAgenda(state, monday), week = weekId(monday), days = weekDays(monday);
+  const text = state.notes[week] || "";
+  const note = el("button", { type: "button", class: text ? "note" : "note empty", text: text || "Notizen zur Woche" });
+  note.addEventListener("click", () => actions.openNote(week));
+  const open = openEntries(state, monday, dayKey(new Date())).length;
+  const carry = open > 0 &&
+    el("button", { type: "button", class: "carry", "aria-label": `${open} offene in die nächste Woche übernehmen`, text: `${open} offen → nächste Woche` });
+  if (carry) carry.addEventListener("click", () => actions.carry(monday));
+  const weekend = el("li", { class: "weekend" }, ...days.slice(5).map((d) => dayCell(d, agenda[d], actions, marksOn(state, d), true)));
+  weekend.style.flexGrow = Math.max(2, agenda[days[5]].length + 1.5, agenda[days[6]].length + 1.5);
+  const weekendRows = Math.min(2, Math.max(...days.slice(5).map((d) => agenda[d].length + marksOn(state, d).length)));
+  weekend.style.minHeight = `${Math.max(44, 28 + weekendRows * 28)}px`;
+  return el("article", { class: "page", "data-week": monday, "aria-label": `Kalenderwoche ${isoWeek(monday).week}` },
+    el("header", { class: "page-head" },
+      el("h2", { text: `KW ${isoWeek(monday).week}` }),
+      el("p", { text: `${shortDate(monday)} bis ${shortDate(addDays(monday, 6))}` })),
+    el("ol", { class: "days" }, ...days.slice(0, 5).map((d) => dayCell(d, agenda[d], actions, marksOn(state, d))), weekend),
+    el("div", { class: "foot" }, note, carry));
+}
