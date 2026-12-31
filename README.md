@@ -10,7 +10,7 @@ auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Updates m
 ![QR-Code zum Download](wochenplaner-qr.png)
 
 ## Funktionen
-- Gesamtkalender (Monat und Jahr) mit Kalenderwochen; Zeiträume markieren und beschriften
+- Gesamtkalender (Monat und Jahr) mit Kalenderwochen; Tag antippen zum Ansehen, über Tage ziehen zum Markieren und Beschriften
 - Eine Woche pro Blatt, wischen zum Blättern, rotes Lesebändchen zurück zu heute
 - Einträge mit Uhrzeit oder ganztägig, Farbe und Notiz
 - Wiederholung täglich, wöchentlich, monatlich, jährlich

@@ -28,6 +28,8 @@ function icon(name, label) {
   return svg;
 }
 
+const ROW = 30;   // Zeilenhöhe in px, entspricht --row in app.css
+
 const shortDate = (key) => `${Number(key.slice(8))}.${Number(key.slice(5, 7))}.`;
 
 function itemRow(entry, day, actions) {
@@ -62,9 +64,9 @@ function dayCell(day, entries, actions, marks, half) {
     ...marks.map((m) => markRow(m, actions)), ...entries.map((e) => itemRow(e, day, actions)));
   list.addEventListener("click", () => actions.add(day));   // freie Zeile antippen
   const cell = el(half ? "div" : "li", { class: ["day", half && "half", today && "today"].filter(Boolean).join(" ") }, add, list);
-  if (!half) cell.style.flexGrow = Math.max(2, entries.length + marks.length * 0.8);   // volle Tage bekommen mehr Platz
+  if (!half) cell.style.flexGrow = Math.max(2, (entries.length + marks.length * 0.8) * 1.3);   // volle Tage bekommen mehr Platz
   const rows = Math.min(2, entries.length + marks.length);
-  if (!half) cell.style.minHeight = `${Math.max(40, rows * 28 + 2)}px`;
+  if (!half) cell.style.minHeight = `${Math.max(40, rows * ROW + 2)}px`;
   if (marks.length) {   // Urlaub usw.: ganzer Tag in der Farbe
     cell.classList.add("marked");
     cell.style.setProperty("--m", CATEGORY_COLORS[marks[0].color]);
@@ -76,9 +78,10 @@ function dayCell(day, entries, actions, marks, half) {
 function fitDays(page, actions) {
   for (const list of page.querySelectorAll(".items")) {
     const old = list.querySelector(".more");
-    if (old) old.remove();
+    if (old) old.parentElement.remove();   // samt Listenzeile, sonst zählt sie beim nächsten Mal mit
     const rows = [...list.children];
     for (const r of rows) r.hidden = false;
+    if (!rows.length) continue;   // leerer Tag: nur das „+“ aus dem Stylesheet
     if (list.scrollHeight <= list.clientHeight + 1) continue;
     const button = el("button", { type: "button", class: "more" });
     button.addEventListener("click", (e) => { e.stopPropagation(); actions.day(list.dataset.day); });
@@ -104,7 +107,7 @@ function buildPage(state, monday, actions) {
   const weekend = el("li", { class: "weekend" }, ...days.slice(5).map((d) => dayCell(d, agenda[d], actions, marksOn(state, d), true)));
   weekend.style.flexGrow = Math.max(2, agenda[days[5]].length + 1.5, agenda[days[6]].length + 1.5);
   const weekendRows = Math.min(2, Math.max(...days.slice(5).map((d) => agenda[d].length + marksOn(state, d).length)));
-  weekend.style.minHeight = `${Math.max(44, 28 + weekendRows * 28)}px`;
+  weekend.style.minHeight = `${Math.max(44, 28 + weekendRows * ROW)}px`;
   return el("article", { class: "page", "data-week": monday, "aria-label": `Kalenderwoche ${isoWeek(monday).week}` },
     el("header", { class: "page-head" },
       el("h2", { text: `KW ${isoWeek(monday).week}` }),

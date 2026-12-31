@@ -9,21 +9,41 @@ let editing = null;   // { id, day } beim Bearbeiten
 const topDialog = () => [...document.querySelectorAll("dialog[open]")].pop();
 
 let toastTimer;
-function toast(text) {
+function toast(text, action) {
   const t = $("#toast");
   // Offene Dialoge liegen über allem: Meldung dort hinein hängen
   (topDialog() || document.body).append(t);
-  t.textContent = text;
+  t.replaceChildren(el("span", { text }));
+  if (action) {
+    const b = el("button", { type: "button", text: action.label });
+    b.addEventListener("click", () => { t.hidden = true; action.run(); });
+    t.append(b);
+  }
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 4500);
+  toastTimer = setTimeout(() => { t.hidden = true; }, action ? 7000 : 4500);
 }
+
+/** Sofort ausführen und zurücknehmen lassen, statt vorher zu fragen */
+function undoable(next, message) {
+  const previous = state;
+  commit(next);
+  const after = state;
+  toast(message, { label: "Rückgängig", run: () => { if (state === after) commit(previous); } });
+}
+
+// Die Meldung samt „Rückgängig“ zieht mit, wenn ein Fenster auf- oder zugeht
+new MutationObserver(() => {
+  const t = $("#toast");
+  if (!t.hidden) (topDialog() || document.body).append(t);
+}).observe(document.body, { subtree: true, attributeFilter: ["open"] });
 
 const reportNotify = (err) => { console.warn(err); toast("Erinnerungen konnten nicht geplant werden"); };
 
 /** Einziger Weg, den Zustand zu ändern: speichern, Erinnerungen neu planen, neu zeichnen */
 function commit(next, { redraw = true } = {}) {
   state = next;
+  if ($("#toast button")) $("#toast").hidden = true;   // neuere Änderung: altes „Rückgängig“ verfällt
   Store.save(state).then((ok) => { if (!ok) toast("Nicht gespeichert! Bitte Daten exportieren und App neu starten."); });
   scheduleSync();
   if (redraw) { book.show(book.monday); Calendar.render(); }
@@ -49,9 +69,7 @@ const actions = {
   mark: (id) => { const m = state.marks.find((x) => x.id === id); if (m) Calendar.openMark(m, id); },
   openNote: (week) => openNote(week),
   carry: (monday) => {
-    if (!confirm("Nicht erledigte Einträge der vergangenen Tage in die nächste Woche verschieben?")) return;
-    commit(carryOver(state, monday, dayKey(new Date())));
-    toast("In die nächste Woche übernommen");
+    undoable(carryOver(state, monday, dayKey(new Date())), "In die nächste Woche übernommen");
   },
 };
 
@@ -90,6 +108,8 @@ function openDay(day) {
     mark: (id) => { $("#dayDlg").close(); actions.mark(id); },
   };
   const entries = weekAgenda(state, mondayOf(day))[day];
+  $("#dayWeek").hidden = !$("#calDlg").open;
+  $("#dayWeek").onclick = () => { $("#dayDlg").close(); $("#calDlg").close(); book.turnTo(mondayOf(day)); };
   $("#dayList").replaceChildren(...marksOn(state, day).map((m) => markRow(m, dialogActions)), ...entries.map((e) => itemRow(e, day, dialogActions)));
   $("#dayPresets").replaceChildren(...dayPresets(day));
   $("#dayRange").onclick = () => { $("#dayDlg").close(); Calendar.openMark({ from: day, to: day }); };
@@ -111,17 +131,26 @@ function fillSelects() {
   $("#fRepeat").replaceChildren(...Object.entries(REPEATS).map(([v, text]) => el("option", { value: v, text })));
 }
 
-function colorChips(box, label, group, selected) {
+function colorChips(box, group, selected) {
   box.replaceChildren(...state.categories.map((name, i) => {
     const input = el("input", { type: "radio", name: group, value: i });
     input.checked = i === selected;
-    input.setAttribute("aria-label", name);
-    input.addEventListener("change", () => { label.textContent = name; });
-    const chip = el("label", { title: name }, input, el("span", { class: "dot" }));
+    const chip = el("label", {}, input, el("span", { class: "dot" }), el("span", { text: name }));
     chip.style.setProperty("--c", CATEGORY_COLORS[i]);
     return chip;
   }));
-  label.textContent = state.categories[selected];
+}
+
+/** Schnellwahl: die sieben Tage der Woche, in der das Datum liegt */
+function renderDayPicker() {
+  const value = $("#fDate").value;
+  const monday = mondayOf(isDayKey(value) ? value : book.monday);
+  $("#fDays").replaceChildren(...weekDays(monday).map((day, i) => {
+    const b = el("button", { type: "button", "aria-pressed": day === value, "aria-label": `${WEEKDAYS_LONG[i]}, ${shortDate(day)}` },
+      el("small", { text: WEEKDAYS_SHORT[i] }), el("b", { text: String(Number(day.slice(8))) }));
+    b.addEventListener("click", () => { $("#fDate").value = day; renderDayPicker(); });
+    return b;
+  }));
 }
 
 function updateRepeatFields() {
@@ -142,9 +171,12 @@ function openEntry(id, day) {
   $("#fRepeat").value = e ? e.repeat : "none";
   $("#fUntil").value = e ? e.until : "";
   $("#fNote").value = e ? e.note : "";
-  colorChips($("#fColors"), $("#colorName"), "color", e ? e.color : 0);
+  colorChips($("#fColors"), "color", e ? e.color : 0);
+  $("#more").open = !!e && (e.repeat !== "none" || e.color !== 0 || !!e.note);
+  renderDayPicker();
   updateRepeatFields();
   const series = !!e && e.repeat !== "none";
+  $("#fDays").hidden = series;   // sonst verschiebt ein Tipp unbemerkt den Start der Serie
   $("#seriesHint").hidden = !series;
   $("#btnDeleteOne").hidden = !series;
   $("#btnDelete").hidden = !e;
@@ -170,7 +202,7 @@ async function saveEntry(event) {
   };
   if (!raw.title.trim()) return formError("Bitte gib einen Titel ein.");
   if (!isDayKey(raw.date)) return formError("Bitte wähle ein Datum.");
-  if (raw.repeat !== "none" && raw.until && raw.until < raw.date) return formError("„Wiederholen bis“ liegt vor dem ersten Termin.");
+  if (raw.repeat !== "none" && raw.until && raw.until < raw.date) { $("#more").open = true; return formError("„Wiederholen bis“ liegt vor dem ersten Termin."); }
   const entry = cleanEntry(raw);
   $("#entryDlg").close();
   commit(upsertEntry(state, entry));
@@ -193,16 +225,15 @@ function initEntryDialog() {
   fillSelects();
   $("#entryForm").addEventListener("submit", saveEntry);
   $("#fRepeat").addEventListener("change", updateRepeatFields);
+  $("#fDate").addEventListener("change", renderDayPicker);
   $("#btnDelete").addEventListener("click", () => {
     const series = !$("#btnDeleteOne").hidden;
-    if (!confirm(series ? "Die ganze Serie löschen?" : "Diesen Eintrag löschen?")) return;
     $("#entryDlg").close();
-    commit(removeEntry(state, editing.id));
+    undoable(removeEntry(state, editing.id), series ? "Serie gelöscht" : "Eintrag gelöscht");
   });
   $("#btnDeleteOne").addEventListener("click", () => {
-    if (!confirm("Nur diesen Termin der Serie löschen?")) return;
     $("#entryDlg").close();
-    commit(skipOccurrence(state, editing.id, editing.day));
+    undoable(skipOccurrence(state, editing.id, editing.day), "Termin gelöscht");
   });
   $("#noteText").addEventListener("input", (e) => commit(setWeekNote(state, noteWeek, e.target.value), { redraw: false }));
   $("#noteDlg").addEventListener("close", () => book.show(book.monday));
@@ -215,7 +246,7 @@ function initNavigation() {
   $("#btnNext").addEventListener("click", () => book.turn(1));
   $("#ribbon").addEventListener("click", () => book.turnTo(todayMonday()));
   $("#btnCal").addEventListener("click", () => Calendar.open(book.monday === todayMonday() ? dayKey(new Date()) : addDays(book.monday, 3)));
-  Calendar.init({ onOpenWeek: (monday) => book.turnTo(monday) });
+  Calendar.init({ onOpenWeek: (monday) => book.turnTo(monday), onOpenDay: openDay });
   $("#btnAdd").addEventListener("click", () => {
     const today = dayKey(new Date());
     openEntry(null, mondayOf(today) === book.monday ? today : book.monday);

@@ -8,6 +8,7 @@ const Calendar = (() => {
   let drag = null;           // { from, to, id }
   let editingMark = null;    // id der bearbeiteten Markierung
   let openWeek = () => {};
+  let openDayView = () => {};
 
   const monthStart = (key) => `${key.slice(0, 7)}-01`;
   const sameMonth = (a, b) => a.slice(0, 7) === b.slice(0, 7);
@@ -79,6 +80,7 @@ const Calendar = (() => {
     if (!shown || !$("#calDlg").open) return;
     const month = Number(shown.slice(5, 7)) - 1;
     $("#calTitle").textContent = mode === "month" ? `${MONTHS[month]} ${shown.slice(0, 4)}` : shown.slice(0, 4);
+    $("#calHint").hidden = mode !== "month";
     $("#calBody").replaceChildren(mode === "month" ? monthView() : yearView());
     for (const t of document.querySelectorAll("[data-mode]")) t.setAttribute("aria-selected", t.dataset.mode === mode);
   }
@@ -107,7 +109,7 @@ const Calendar = (() => {
     $("#mFrom").value = value.from;
     $("#mTo").value = value.to;
     $("#mText").value = mark ? mark.text : "";
-    colorChips($("#mColors"), $("#mColorName"), "markColor", mark ? mark.color : PRESETS[0].color);
+    colorChips($("#mColors"), "markColor", mark ? mark.color : PRESETS[0].color);
     $("#markHead").textContent = mark ? "Markierung bearbeiten" : "Neue Markierung";
     $("#btnMarkDelete").hidden = !mark;
     $("#mError").hidden = true;
@@ -116,7 +118,7 @@ const Calendar = (() => {
   /** Ein Tipp auf eine Vorlage trägt Text und Farbe ein */
   function applyPreset({ text, color: i }) {
     $("#mText").value = text;
-    colorChips($("#mColors"), $("#mColorName"), "markColor", i);
+    colorChips($("#mColors"), "markColor", i);
   }
 
   /** Dialog für eine Auswahl; vorhandene Markierungen darin stehen zum Antippen oben */
@@ -157,7 +159,11 @@ const Calendar = (() => {
     render();
   }
 
-  function init({ onOpenWeek }) {
+  /** Ein Tag: ansehen. Mehrere Tage: markieren */
+  const pick = (selection) => (selection.from === selection.to ? openDayView(selection.from) : openMark(selection));
+
+  function init({ onOpenWeek, onOpenDay }) {
+    openDayView = onOpenDay;
     openWeek = (monday) => { $("#calDlg").close(); onOpenWeek(monday); };
     const body = $("#calBody");
     body.addEventListener("pointerdown", (e) => {
@@ -177,14 +183,14 @@ const Calendar = (() => {
       const selection = range(drag.from, drag.to);
       drag = null;
       paintSelection();
-      openMark(selection);
+      pick(selection);
     });
     // Touch: sonst löst der nachfolgende Klick im eben geöffneten Dialog etwas aus
     body.addEventListener("touchend", (e) => { if (e.target.closest(".cal-day")) e.preventDefault(); }, { passive: false });
     body.addEventListener("pointercancel", () => { drag = null; paintSelection(); });
     body.addEventListener("click", (e) => {   // Tastatur: Enter/Leertaste auf einem Tag (ohne Zeiger)
       const cell = e.target.closest(".cal-day");
-      if (cell && e.detail === 0) openMark(range(cell.dataset.day, cell.dataset.day));
+      if (cell && e.detail === 0) pick(range(cell.dataset.day, cell.dataset.day));
     });
 
     $("#calPrev").addEventListener("click", () => step(-1));
@@ -198,9 +204,8 @@ const Calendar = (() => {
     }));
     $("#markForm").addEventListener("submit", saveMark);
     $("#btnMarkDelete").addEventListener("click", () => {
-      if (!confirm("Diese Markierung löschen?")) return;
       $("#markDlg").close();
-      commit(removeMark(state, editingMark));
+      undoable(removeMark(state, editingMark), "Markierung gelöscht");
     });
   }
 

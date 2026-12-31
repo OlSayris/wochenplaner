@@ -27,9 +27,9 @@
 
 <nav class="bar">
   <button type="button" id="btnPrev" class="iconbtn" aria-label="Vorige Woche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <button type="button" id="btnCal" class="calbtn">Kalender</button>
+  <button type="button" id="btnCal" class="calbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Kalender</button>
   <button type="button" id="btnNext" class="iconbtn" aria-label="Nächste Woche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button type="button" id="btnAdd" class="addbtn">Neuer Eintrag</button>
+  <button type="button" id="btnAdd" class="addbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neuer Eintrag</button>
 </nav>
 
 <dialog id="calDlg" class="calendar">
@@ -43,30 +43,34 @@
     <button type="button" role="tab" data-mode="year">Jahr</button>
   </div>
   <div id="calBody"></div>
-  <div class="actions"><button type="button" id="calToday">Heute</button><span class="spacer"></span><button type="button" class="primary" data-close>Schließen</button></div>
+  <p id="calHint" class="calhint">Tag antippen zum Ansehen, über Tage ziehen zum Markieren</p>
+  <div class="actions"><button type="button" id="calToday">Heute</button><span class="spacer"></span><button type="button" data-close>Schließen</button></div>
 </dialog>
 
 <dialog id="entryDlg">
   <form id="entryForm" novalidate>
     <h2 id="entryHead">Neuer Eintrag</h2>
     <label>Titel<input id="fTitle" maxlength="200" autocomplete="off"></label>
+    <div id="fDays" class="weekpick" role="group" aria-label="Wochentag"></div>
     <div class="row">
       <label><span id="dateLabel">Datum</span><input type="date" id="fDate"></label>
       <label>Uhrzeit (optional)<input type="time" id="fTime"></label>
     </div>
-    <div class="row">
-      <label>Erinnerung<select id="fReminder"></select></label>
+    <label>Erinnerung<select id="fReminder"></select></label>
+    <details id="more">
+      <summary>Wiederholen, Farbe, Notiz</summary>
       <label>Wiederholen<select id="fRepeat"></select></label>
-    </div>
-    <label id="untilWrap">Wiederholen bis (leer = immer)<input type="date" id="fUntil"></label>
-    <fieldset class="chips"><legend>Farbe: <span id="colorName"></span></legend><div id="fColors"></div></fieldset>
-    <label>Notiz<textarea id="fNote" rows="1" maxlength="2000"></textarea></label>
+      <label id="untilWrap">Wiederholen bis (leer = immer)<input type="date" id="fUntil"></label>
+      <fieldset class="chips"><legend>Farbe</legend><div id="fColors"></div></fieldset>
+      <label>Notiz<textarea id="fNote" rows="2" maxlength="2000"></textarea></label>
+    </details>
     <p id="seriesHint" class="hint" hidden>Änderungen gelten für die ganze Serie.</p>
     <p id="formError" class="error" role="alert" hidden></p>
-    <div class="actions">
+    <div class="actions start">
       <button type="button" id="btnDeleteOne" class="danger" hidden>Nur diesen Termin löschen</button>
       <button type="button" id="btnDelete" class="danger" hidden>Löschen</button>
-      <span class="spacer"></span>
+    </div>
+    <div class="actions">
       <button type="button" data-close>Abbrechen</button>
       <button type="submit" class="primary">Speichern</button>
     </div>
@@ -107,10 +111,11 @@
 
 <dialog id="dayDlg">
   <h2 id="dayHead"></h2>
-  <div id="dayPresets" class="presets" aria-label="Art des Tages"></div>
-  <button type="button" id="dayRange">Zeitraum oder eigener Text</button>
   <ul id="dayList" class="daylist"></ul>
-  <div class="actions"><button type="button" data-close>Schließen</button><button type="button" id="dayAdd" class="primary">Neuer Eintrag</button></div>
+  <h3>Tag markieren als</h3>
+  <div id="dayPresets" class="presets" role="group" aria-label="Art des Tages"></div>
+  <button type="button" id="dayRange">Zeitraum oder eigener Text</button>
+  <div class="actions"><button type="button" id="dayWeek" hidden>Zur Woche</button><button type="button" data-close>Schließen</button><button type="button" id="dayAdd" class="primary">Neuer Eintrag</button></div>
 </dialog>
 
 <dialog id="markDlg">
@@ -123,7 +128,7 @@
       <label>Von<input type="date" id="mFrom"></label>
       <label>Bis<input type="date" id="mTo"></label>
     </div>
-    <fieldset class="chips"><legend>Farbe: <span id="mColorName"></span></legend><div id="mColors"></div></fieldset>
+    <fieldset class="chips"><legend>Farbe</legend><div id="mColors"></div></fieldset>
     <p id="mError" class="error" role="alert" hidden>Bitte wähle Von und Bis.</p>
     <div class="actions">
       <button type="button" id="btnMarkDelete" class="danger" hidden>Löschen</button>

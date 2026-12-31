@@ -5,7 +5,7 @@
 if (typeof require !== "undefined") Object.assign(globalThis, require("./dates.js"));
 
 const SCHEMA = 1;
-const CATEGORY_COLORS = ["#2f6690", "#3a7d44", "#c0392b", "#b7791f", "#7b4fa0"];
+const CATEGORY_COLORS = ["#2f6690", "#3a7d44", "#c0392b", "#96621a", "#7b4fa0"];
 const DEFAULT_CATEGORIES = ["Allgemein", "Arbeit", "Wichtig", "Haushalt", "Freizeit"];
 const REPEATS = { none: "Nie", daily: "Täglich", weekly: "Wöchentlich", monthly: "Monatlich", yearly: "Jährlich" };
 // Schlüssel = Minuten vor dem Termin
