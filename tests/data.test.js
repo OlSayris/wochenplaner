@@ -101,3 +101,10 @@ test("Einzeltermin kennt keine ausgelassenen Tage (früher Serie)", () => {
   const e = entry({ repeat: "none", skip: { "2026-12-30": true } });
   assert.deepStrictEqual(M.occurrences(e, "2026-12-30", "2026-12-30"), ["2026-12-30"]);
 });
+
+test("Benutzerdefiniert: nur die gewählten Wochentage ab Start, ungültige Angaben fallen auf den Starttag", () => {
+  const e = M.cleanEntry({ id: "w", title: "Sport", date: "2026-12-30", repeat: "weekdays", weekdays: [4, 0, 4, 9], skip: { "2027-01-04": true } });
+  assert.deepStrictEqual(e.weekdays, [0, 4]);
+  assert.deepStrictEqual(M.occurrences(e, "2026-12-28", "2027-01-10"), ["2027-01-01", "2027-01-08"]);
+  assert.deepStrictEqual(M.cleanEntry({ ...e, weekdays: [] }).weekdays, [2]);
+});

@@ -4,6 +4,7 @@
 const $ = (sel) => document.querySelector(sel);
 let state = migrate({});
 let editing = null;   // { id, day } beim Bearbeiten
+let chosenDays = new Set();   // Wochentage für „Benutzerdefiniert“, 0 = Montag
 
 /** Der zuletzt geöffnete Dialog liegt später im Dokument (Reihenfolge in index.html) */
 const topDialog = () => [...document.querySelectorAll("dialog[open]")].pop();
@@ -153,10 +154,26 @@ function renderDayPicker() {
   }));
 }
 
+function renderWeekdays() {
+  $("#fWeekdays").replaceChildren(...WEEKDAYS_SHORT.map((short, i) => {
+    const b = el("button", { type: "button", "aria-pressed": chosenDays.has(i), "aria-label": WEEKDAYS_LONG[i] }, el("b", { text: short }));
+    b.addEventListener("click", () => {
+      const on = !chosenDays.has(i);
+      if (on) chosenDays.add(i); else chosenDays.delete(i);
+      b.setAttribute("aria-pressed", on);
+    });
+    return b;
+  }));
+}
+
 function updateRepeatFields() {
   const repeats = $("#fRepeat").value !== "none";
   $("#untilWrap").hidden = !repeats;
   $("#dateLabel").textContent = repeats ? "Erster Termin" : "Datum";
+  const custom = $("#fRepeat").value === "weekdays", date = $("#fDate").value;
+  if (custom && !chosenDays.size && isDayKey(date)) chosenDays.add(weekdayIndex(date));
+  $("#fWeekdays").hidden = !custom;
+  renderWeekdays();
 }
 
 function openEntry(id, day) {
@@ -169,6 +186,7 @@ function openEntry(id, day) {
   $("#fTime").value = e ? e.time : "";
   $("#fReminder").value = e && e.reminder !== null ? String(e.reminder) : "";
   $("#fRepeat").value = e ? e.repeat : "none";
+  chosenDays = new Set(e ? e.weekdays : []);
   $("#fUntil").value = e ? e.until : "";
   $("#fNote").value = e ? e.note : "";
   colorChips($("#fColors"), "color", e ? e.color : 0);
@@ -198,10 +216,11 @@ async function saveEntry(event) {
     id: old ? old.id : crypto.randomUUID(), title: $("#fTitle").value, date: $("#fDate").value, time: $("#fTime").value,
     reminder: $("#fReminder").value, repeat: $("#fRepeat").value, until: $("#fUntil").value, note: $("#fNote").value,
     color: Number((document.querySelector("#fColors input:checked") || {}).value || 0),
-    done: old ? old.done : {}, skip: old ? old.skip : {},
+    weekdays: [...chosenDays], done: old ? old.done : {}, skip: old ? old.skip : {},
   };
   if (!raw.title.trim()) return formError("Bitte gib einen Titel ein.");
   if (!isDayKey(raw.date)) return formError("Bitte wähle ein Datum.");
+  if (raw.repeat === "weekdays" && !raw.weekdays.length) { $("#more").open = true; return formError("Bitte wähle mindestens einen Wochentag."); }
   if (raw.repeat !== "none" && raw.until && raw.until < raw.date) { $("#more").open = true; return formError("„Wiederholen bis“ liegt vor dem ersten Termin."); }
   const entry = cleanEntry(raw);
   $("#entryDlg").close();

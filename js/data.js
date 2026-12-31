@@ -7,7 +7,7 @@ if (typeof require !== "undefined") Object.assign(globalThis, require("./dates.j
 const SCHEMA = 1;
 const CATEGORY_COLORS = ["#2f6690", "#3a7d44", "#c0392b", "#96621a", "#7b4fa0"];
 const DEFAULT_CATEGORIES = ["Allgemein", "Arbeit", "Wichtig", "Haushalt", "Freizeit"];
-const REPEATS = { none: "Nie", daily: "Täglich", weekly: "Wöchentlich", monthly: "Monatlich", yearly: "Jährlich" };
+const REPEATS = { none: "Nie", daily: "Täglich", weekly: "Wöchentlich", monthly: "Monatlich", yearly: "Jährlich", weekdays: "Benutzerdefiniert" };
 // Schlüssel = Minuten vor dem Termin
 const REMINDERS = { 0: "Zur Uhrzeit", 10: "10 Minuten vorher", 30: "30 Minuten vorher", 60: "1 Stunde vorher", 1440: "1 Tag vorher", 10080: "1 Woche vorher" };
 // Grundereignisse eines Tages: Vorlagen für Markierungen
@@ -34,9 +34,12 @@ function cleanEntry(e) {
   const repeat = Object.hasOwn(REPEATS, e.repeat) ? e.repeat : "none";
   const reminder = e.reminder !== null && e.reminder !== "" && Object.hasOwn(REMINDERS, e.reminder) ? Number(e.reminder) : null;
   const color = Number.isInteger(e.color) && e.color >= 0 && e.color < CATEGORY_COLORS.length ? e.color : 0;
+  // Benutzerdefiniert: Wochentage 0 = Montag; ohne gültige Auswahl zählt der Starttag
+  const picked = [...new Set(Array.isArray(e.weekdays) ? e.weekdays : [])].filter((n) => Number.isInteger(n) && n >= 0 && n < 7).sort();
+  const weekdays = repeat !== "weekdays" ? [] : picked.length ? picked : [weekdayIndex(e.date)];
   return {
     id: String(e.id), title: title.slice(0, 200), date: e.date, time: isTime(e.time) ? e.time : "",
-    note: String(e.note || "").slice(0, 2000), color, repeat, reminder,
+    note: String(e.note || "").slice(0, 2000), color, repeat, weekdays, reminder,
     until: repeat !== "none" && isDayKey(e.until) && e.until >= e.date ? e.until : "",
     done: trueKeys(e.done), skip: repeat === "none" ? {} : trueKeys(e.skip),
   };
@@ -67,6 +70,12 @@ function occurrences(entry, from, to) {
     const step = entry.repeat === "daily" ? 1 : 7;
     const first = Math.max(0, Math.ceil(daysBetween(entry.date, from) / step));
     for (let k = addDays(entry.date, first * step); k <= end; k = addDays(k, step)) if (keep(k)) out.push(k);
+    return out;
+  }
+  if (entry.repeat === "weekdays") {
+    for (let k = entry.date > from ? entry.date : from; k <= end; k = addDays(k, 1)) {
+      if (entry.weekdays.includes(weekdayIndex(k)) && keep(k)) out.push(k);
+    }
     return out;
   }
   const step = entry.repeat === "monthly" ? 1 : 12;
