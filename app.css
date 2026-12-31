@@ -269,3 +269,16 @@ dialog.calendar[open] { display: flex; flex-direction: column; gap: 6px; }
 .del svg { width: 20px; height: 20px; }
 .markrow { display: flex; align-items: center; }
 .markrow .tag { flex: 1; min-width: 0; }
+
+/* ---------- Feiertage und Ferien ---------- */
+.cal-day.vacation { background: color-mix(in srgb, #2e8b57 20%, transparent); }
+.cal-day.selected.vacation { background: color-mix(in srgb, #e0a82e 45%, transparent); }
+.cal-day.holiday:not(.today) span { color: var(--ribbon); font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--ribbon); }
+.mini-grid span.vacation:not(.marked) { background: color-mix(in srgb, #2e8b57 25%, transparent); }
+.mini-grid span.holiday { color: var(--ribbon); font-weight: 800; }
+.mini-grid span.holiday.marked, .mini-grid span.holiday.today { color: #fff; }
+.calinfo { flex: none; max-height: 4.6em; overflow-y: auto; margin: 0; padding: 0 4px; list-style: none; font-size: .8rem; line-height: 1.5; }
+.calinfo .holiday { color: var(--ribbon); font-weight: 700; }
+.calinfo .vacation::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: #2e8b57; }
+.holipick { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-size: .85rem; }
+.holipick select { width: auto; margin: 0; }

@@ -14,6 +14,30 @@ const Calendar = (() => {
   const sameMonth = (a, b) => a.slice(0, 7) === b.slice(0, 7);
   const color = (node, i) => { node.style.setProperty("--c", CATEGORY_COLORS[i]); return node; };
   const range = (a, b) => (a <= b ? { from: a, to: b } : { from: b, to: a });
+  /** Feiertage und Ferien des gewählten Lands an einem Tag; leer, wenn ausgeschaltet */
+  function dayInfo(day) {
+    const { holidays, vacations } = holidaysIn(HOLIDAY_DATA, state.holidayState, day);
+    return { holiday: holidays.map((h) => h.name).join(", "), vacation: vacations.map((v) => v.name).join(", ") };
+  }
+  const dayDate = (key) => `${Number(key.slice(8))}.${Number(key.slice(5, 7))}.`;
+
+  /** Liste unter dem Monat: was ist wann */
+  function renderInfo() {
+    const list = $("#calInfo");
+    list.hidden = mode !== "month" || !state.holidayState;
+    if (list.hidden) return;
+    const from = monthStart(shown), to = addDays(addMonthsClamped(from, 1), -1);
+    const { holidays, vacations } = holidaysIn(HOLIDAY_DATA, state.holidayState, from, to);
+    const rows = [
+      ...holidays.map((h) => el("li", { class: "holiday", text: `${dayDate(h.day)} ${h.name}` })),
+      ...vacations.map((v) => el("li", { class: "vacation", text: `${v.from === v.to ? dayDate(v.from) : `${dayDate(v.from)} bis ${dayDate(v.to)}`} ${v.name}` })),
+    ];
+    const year = Number(shown.slice(0, 4));
+    if (year < HOLIDAY_DATA.from || year > HOLIDAY_DATA.to) rows.push(el("li", { text: `Daten liegen für ${HOLIDAY_DATA.from} bis ${HOLIDAY_DATA.to} vor` }));
+    list.replaceChildren(...rows);
+    list.hidden = !rows.length;
+  }
+
   const rangeText = ({ from, to }) => (from === to ? `${shortDate(from)}${from.slice(0, 4)}` : `${shortDate(from)} bis ${shortDate(to)}${to.slice(0, 4)}`);
 
   function monthWeek(monday, agenda) {
@@ -24,7 +48,10 @@ const Calendar = (() => {
     row.append(kw);
     days.forEach((day, i) => {
       const cls = ["cal-day", !sameMonth(day, shown) && "other", day === today && "today", i > 4 && "weekend"];
-      const cell = el("button", { type: "button", class: cls.filter(Boolean).join(" "), "data-day": day, "aria-label": shortDate(day) },
+      const info = dayInfo(day);
+      cls.push(info.holiday && "holiday", info.vacation && "vacation");
+      const cell = el("button", { type: "button", class: cls.filter(Boolean).join(" "), "data-day": day,
+        "aria-label": [shortDate(day), info.holiday, info.vacation].filter(Boolean).join(", ") },
         el("span", { text: String(Number(day.slice(8))) }),
         agenda[day].length > 0 && el("i", { class: "has" }));
       cell.style.gridColumn = i + 2;
@@ -65,7 +92,8 @@ const Calendar = (() => {
         for (const day of weekDays(monday)) {
           if (!sameMonth(day, start)) { grid.append(el("span")); continue; }
           const mark = marksOn(state, day)[0];
-          const cell = el("span", { class: [mark && "marked", day === today && "today"].filter(Boolean).join(" "), text: String(Number(day.slice(8))) });
+          const info = dayInfo(day);
+          const cell = el("span", { class: [mark && "marked", day === today && "today", info.holiday && "holiday", info.vacation && "vacation"].filter(Boolean).join(" "), text: String(Number(day.slice(8))) });
           grid.append(mark ? color(cell, mark.color) : cell);
         }
       }
@@ -83,6 +111,8 @@ const Calendar = (() => {
     $("#calHint").hidden = mode !== "month";
     $("#calBody").replaceChildren(mode === "month" ? monthView() : yearView());
     for (const t of document.querySelectorAll("[data-mode]")) t.setAttribute("aria-selected", t.dataset.mode === mode);
+    $("#holidayState").value = state.holidayState;
+    renderInfo();
   }
 
   function step(dir) {
@@ -193,6 +223,10 @@ const Calendar = (() => {
       if (cell && e.detail === 0) pick(range(cell.dataset.day, cell.dataset.day));
     });
 
+    const select = $("#holidayState");
+    select.append(...Object.entries(HOLIDAY_DATA.states).sort((a, b) => a[1].localeCompare(b[1], "de"))
+      .map(([code, name]) => el("option", { value: code, text: name })));
+    select.addEventListener("change", () => commit({ ...state, holidayState: select.value }));
     $("#calPrev").addEventListener("click", () => step(-1));
     $("#calNext").addEventListener("click", () => step(1));
     // Erst zum aktuellen Monat springen; steht er schon da, den heutigen Tag öffnen – nie wirkungslos
@@ -216,5 +250,5 @@ const Calendar = (() => {
     });
   }
 
-  return { init, open, render, openMark };
+  return { init, open, render, openMark, dayInfo };
 })();

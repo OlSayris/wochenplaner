@@ -56,6 +56,7 @@ function migrate(raw) {
     notes: Object.fromEntries(Object.entries(notes).filter(([k, v]) => /^\d{4}-W\d{2}$/.test(k) && typeof v === "string" && v)),
     categories: DEFAULT_CATEGORIES.map((n, i) => (typeof names[i] === "string" && names[i].trim() ? names[i].trim().slice(0, 24) : n)),
     allDayTime: isTime(d.allDayTime) ? d.allDayTime : "09:00",
+    holidayState: /^DE-[A-Z]{2}$/.test(d.holidayState) ? d.holidayState : "",   // leer = nicht anzeigen
   };
 }
 
@@ -195,8 +196,20 @@ function carryOver(state, monday, today) {
   return { ...state, entries: state.entries.map((e) => (ids.has(e.id) ? { ...e, date: addDays(e.date, 7), done: {} } : e)) };
 }
 
+/** Feiertage und Schulferien eines Bundeslands, die in den Zeitraum [from, to] fallen */
+function holidaysIn(data, region, from, to = from) {
+  if (!region) return { holidays: [], vacations: [] };
+  return {
+    holidays: data.public.filter(([day, , where]) => day >= from && day <= to && (where === "*" || where.split(",").includes(region)))
+      .map(([day, name]) => ({ day, name })),
+    vacations: (data.school[region] || []).filter(([start, end]) => start <= to && end >= from)
+      .map(([start, end, name]) => ({ from: start, to: end, name })),
+  };
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
+    holidaysIn,
     SCHEMA, PRESETS, CATEGORY_COLORS, DEFAULT_CATEGORIES, REPEATS, REMINDERS, PLAN_DAYS, PLAN_MAX, isTime, cleanEntry, migrate,
     occurrences, weekAgenda, reminderDate, notificationId, planReminders, upsertEntry, removeEntry, skipOccurrence,
     toggleDone, setWeekNote, openEntries, carryOver, cleanMark, marksOn, layoutMarks, upsertMark, removeMark,

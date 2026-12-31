@@ -108,3 +108,14 @@ test("Benutzerdefiniert: nur die gewählten Wochentage ab Start, ungültige Anga
   assert.deepStrictEqual(M.occurrences(e, "2026-12-28", "2027-01-10"), ["2027-01-01", "2027-01-08"]);
   assert.deepStrictEqual(M.cleanEntry({ ...e, weekdays: [] }).weekdays, [2]);
 });
+
+test("Feiertage gelten landesweit oder nur im Land, Ferien nach Zeitraum", () => {
+  const { holidaysIn } = require("../js/data.js");
+  const data = require("../js/holidays.js");
+  const names = (region, from, to) => holidaysIn(data, region, from, to).holidays.map((h) => h.name);
+  assert.ok(names("DE-BY", "2027-01-06").includes("Heilige Drei Könige"));
+  assert.deepStrictEqual(names("DE-BE", "2027-01-06"), []);
+  assert.ok(names("DE-BE", "2030-12-25").length === 1);
+  assert.strictEqual(holidaysIn(data, "DE-BY", "2027-03-25").vacations[0].name, "Osterferien");
+  assert.deepStrictEqual(names("", "2027-01-01"), []);
+});

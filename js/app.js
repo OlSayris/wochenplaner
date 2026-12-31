@@ -107,6 +107,9 @@ function dayPresets(day) {
 let shownDay = "";
 function openDay(day) {
   shownDay = day;
+  const info = Calendar.dayInfo(day);
+  $("#dayInfo").textContent = [info.holiday, info.vacation].filter(Boolean).join(" · ");
+  $("#dayInfo").hidden = !$("#dayInfo").textContent;
   $("#dayHead").textContent = `${WEEKDAYS_LONG[weekdayIndex(day)]}, ${shortDate(day)}`;
   const dialogActions = {
     toggle: (id, d) => actions.toggle(id, d),
