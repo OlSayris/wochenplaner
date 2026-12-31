@@ -47,8 +47,12 @@ function itemRow(entry, day, actions) {
   return row;
 }
 
+// Aufkleber für die Grundereignisse; eigener Text bekommt keinen
+const STICKERS = { Urlaub: "urlaub", Feiertag: "feiertag", Krank: "krank", Frei: "frei", Homeoffice: "homeoffice" };
+const sticker = (text) => Object.hasOwn(STICKERS, text) && el("img", { class: "sticker", src: `img/${STICKERS[text]}.webp`, alt: "" });
+
 function markRow(mark, actions) {
-  const button = el("button", { type: "button", class: "tag", text: mark.text || "Markiert" });
+  const button = el("button", { type: "button", class: "tag" }, sticker(mark.text), el("span", { text: mark.text || "Markiert" }));
   button.addEventListener("click", (e) => { e.stopPropagation(); actions.mark(mark.id); });
   const row = el("li", {}, button);
   row.style.setProperty("--c", CATEGORY_COLORS[mark.color]);

@@ -198,7 +198,7 @@ const Calendar = (() => {
     $("#calToday").addEventListener("click", () => { shown = monthStart(dayKey(new Date())); render(); });
     for (const t of document.querySelectorAll("[data-mode]")) t.addEventListener("click", () => { mode = t.dataset.mode; render(); });
     $("#markPresets").replaceChildren(...PRESETS.map((p) => {
-      const b = color(el("button", { type: "button", class: "preset", text: p.text }), p.color);
+      const b = color(el("button", { type: "button", class: "preset" }, sticker(p.text), el("span", { text: p.text })), p.color);
       b.addEventListener("click", () => applyPreset(p));
       return b;
     }));

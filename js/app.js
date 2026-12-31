@@ -89,7 +89,7 @@ const book = createBook($("#stage"), {
 function dayPresets(day) {
   return PRESETS.map((p) => {
     const existing = marksOn(state, day).find((m) => m.text === p.text);
-    const b = el("button", { type: "button", class: "preset", "aria-pressed": !!existing, text: p.text });
+    const b = el("button", { type: "button", class: "preset", "aria-pressed": !!existing }, sticker(p.text), el("span", { text: p.text }));
     b.style.setProperty("--c", CATEGORY_COLORS[p.color]);
     b.addEventListener("click", () => {
       if (!existing) commit(upsertMark(state, { id: crypto.randomUUID(), from: day, to: day, ...p }));

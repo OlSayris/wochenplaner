@@ -22,9 +22,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 body {
   display: flex; flex-direction: column; font: 16px/1.4 Atkinson, system-ui, sans-serif;
   color: var(--ink); background: var(--cover);
-  /* Leinenstruktur des Einbands */
-  background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / .035) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgb(0 0 0 / .07) 0 1px, transparent 1px 3px);
+  background-image: url(img/leinen.webp); background-size: 384px;   /* Leinen des Einbands */
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, .filebtn {
@@ -121,8 +119,8 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* ---------- Lesebändchen ---------- */
 .ribbon {
   position: absolute; z-index: 6; top: -4px; right: 30px; width: 54px; height: 62px; min-height: 0; padding: 0 0 8px;
-  border: 0; border-radius: 0; background: var(--ribbon); color: #fff; font-size: .85rem; font-weight: 700;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); transition: height .25s;
+  border: 0; border-radius: 0; background: url(img/baendchen.webp) bottom / 100% auto no-repeat; color: #fff; font-size: .85rem; font-weight: 700;
+  text-shadow: 0 1px 2px rgb(0 0 0 / .6); filter: drop-shadow(1px 2px 2px rgb(0 0 0 / .35)); transition: height .25s;
 }
 .ribbon.here { height: 30px; cursor: default; }
 .ribbon.here span { visibility: hidden; }
@@ -255,3 +253,12 @@ dialog.calendar[open] { display: flex; flex-direction: column; gap: 6px; }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .preset { min-height: 40px; padding: 0 10px; border: 2px solid var(--c); }
 .preset[aria-pressed="true"] { background: var(--c); color: #fff; font-weight: 700; }
+
+/* ---------- Grafiken ---------- */
+@media (prefers-color-scheme: light) { .page { background-image: url(img/papier.webp); background-size: 384px; } }
+@media (prefers-color-scheme: dark) { body { background-image: linear-gradient(rgb(0 0 0 / .38), rgb(0 0 0 / .38)), url(img/leinen.webp); background-size: auto, 384px; } }
+.sticker { flex: none; width: 24px; height: 24px; object-fit: contain; }
+.items .tag, .daylist .tag { display: flex; align-items: center; gap: 4px; }
+.items .tag span, .daylist .tag span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.items .tag:has(.sticker) { height: 26px; }
+.preset { display: flex; align-items: center; gap: 5px; }
