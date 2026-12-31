@@ -57,7 +57,9 @@ function itemRow(entry, day, actions) {
 }
 
 // Aufkleber für die Grundereignisse; eigener Text bekommt keinen
-const STICKERS = { Urlaub: "urlaub", Feiertag: "feiertag", Krank: "krank", Frei: "frei", Homeoffice: "homeoffice" };
+const STICKERS = { Urlaub: "urlaub", Feiertag: "feiertag", Krank: "krank", Frei: "frei", Homeoffice: "homeoffice",
+  Geburtstag: "geburtstag", Arzt: "arzt", Schule: "schule", Sport: "sport", Reise: "reise", Einkauf: "einkauf",
+  Arbeit: "arbeit", Familie: "familie", Haustier: "haustier", Auto: "auto", Party: "party" };
 const sticker = (text) => Object.hasOwn(STICKERS, text) && el("img", { class: "sticker", src: `img/${STICKERS[text]}.webp`, alt: "" });
 
 function markRow(mark, actions) {

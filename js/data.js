@@ -12,7 +12,10 @@ const REPEATS = { none: "Nie", daily: "Täglich", weekly: "Wöchentlich", monthl
 const REMINDERS = { 0: "Zur Uhrzeit", 10: "10 Minuten vorher", 30: "30 Minuten vorher", 60: "1 Stunde vorher", 1440: "1 Tag vorher", 10080: "1 Woche vorher" };
 // Grundereignisse eines Tages: Vorlagen für Markierungen
 const PRESETS = [{ text: "Urlaub", color: 1 }, { text: "Feiertag", color: 2 }, { text: "Krank", color: 3 },
-  { text: "Frei", color: 0 }, { text: "Homeoffice", color: 4 }];
+  { text: "Frei", color: 0 }, { text: "Homeoffice", color: 4 },
+  { text: "Geburtstag", color: 2 }, { text: "Arzt", color: 0 }, { text: "Schule", color: 3 }, { text: "Sport", color: 1 },
+  { text: "Reise", color: 3 }, { text: "Einkauf", color: 1 }, { text: "Arbeit", color: 0 }, { text: "Familie", color: 2 },
+  { text: "Haustier", color: 4 }, { text: "Auto", color: 2 }, { text: "Party", color: 4 }];
 const PLAN_DAYS = 400, PLAN_MAX = 200;
 
 const isTime = (s) => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);

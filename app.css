@@ -282,3 +282,8 @@ dialog.calendar[open] { display: flex; flex-direction: column; gap: 6px; }
 .calinfo .vacation::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: #2e8b57; }
 .holipick { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-size: .85rem; }
 .holipick select { width: auto; margin: 0; }
+
+/* Vorlagen als Kacheln: Bild über Name, vier je Zeile */
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.presets .preset { flex-direction: column; justify-content: center; gap: 1px; min-height: 48px; padding: 3px 1px; font-size: .72rem; line-height: 1.15; }
+.presets .preset .sticker { width: 26px; height: 26px; }
