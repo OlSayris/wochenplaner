@@ -1,8 +1,6 @@
 /* Einstellungen, Sichern/Importieren, App-Updates und Start der App. */
 "use strict";
 
-const REPO = "OlSayris/wochenplaner";
-
 async function showNotifyState() {
   const s = await Notify.status();
   $("#btnAllow").hidden = !s.supported || s.granted;
@@ -65,33 +63,6 @@ async function exportData() {
   }
 }
 
-/* ---------- Updates über GitHub-Releases ---------- */
-let apkUrl = `https://github.com/${REPO}/releases/latest/download/wochenplaner.apk`;
-const newer = (a, b) => {
-  const x = a.split(".").map(Number), y = b.split(".").map(Number);
-  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
-  return false;
-};
-
-async function checkUpdate(manual) {
-  if (!NATIVE) { if (manual) toast("Updates gibt es nur in der Android-App"); return; }
-  try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { cache: "no-store" });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const release = await r.json(), latest = String(release.tag_name || "").replace(/^v/, "");
-    if (latest && newer(latest, window.APP_VERSION)) {
-      const asset = (release.assets || []).find((a) => a.name === `wochenplaner-${latest}.apk`);
-      if (asset) apkUrl = asset.browser_download_url;
-      $("#updText").textContent = `Version ${latest} ist da`;
-      $("#updBar").hidden = false;
-      if (manual) $("#menuDlg").close();
-    } else if (manual) toast(`Du hast die neueste Version (${window.APP_VERSION})`);
-  } catch (err) {
-    console.warn(err);
-    if (manual) toast("Update-Prüfung nicht möglich. Bist du online?");
-  }
-}
-
 function showTab(name) {
   for (const t of document.querySelectorAll("[data-tab]")) t.setAttribute("aria-selected", t.dataset.tab === name);
   for (const p of document.querySelectorAll("[data-panel]")) p.hidden = p.dataset.panel !== name;
@@ -122,11 +93,7 @@ function initMenu() {
     e.target.value = "";
     if (name && confirm(`Alle Einträge auf den Stand vom ${backupLabel(name)} zurücksetzen?`)) await replaceData(await Store.readBackup(name));
   });
-  $("#btnUpdate").addEventListener("click", () => checkUpdate(true));
-  $("#updBtn").addEventListener("click", () => {   // Capacitor öffnet externe Links im Browser → APK laden → installieren
-    toast("Download startet. Danach die APK öffnen und „Aktualisieren“ tippen.");
-    setTimeout(() => { location.href = apkUrl; }, 600);
-  });
+  $("#btnUpdate").addEventListener("click", () => Updater.check(true));
 }
 
 /** Beim Zurückkehren: „heute“ kann sich geändert haben, Planungsfenster nachschieben */
@@ -134,7 +101,7 @@ function onResume() {
   if (document.visibilityState !== "visible") return syncNow();   // vor dem Schlafen nichts liegen lassen
   if (!book.busy && !document.querySelector("dialog[open]")) book.show(book.monday);
   scheduleSync();
-  checkUpdate(false);
+  Updater.check(false);
 }
 
 function initAndroid() {
@@ -163,5 +130,6 @@ function initAndroid() {
   $("#version").textContent = window.APP_VERSION ? `Version ${window.APP_VERSION}` : "Testversion im Browser";
   document.addEventListener("visibilitychange", onResume);
   scheduleSync();
-  checkUpdate(false);
+  await Updater.start();   // erst jetzt: Daten geladen und Blatt gezeichnet
+  Updater.check(false);
 })();

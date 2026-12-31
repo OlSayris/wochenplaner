@@ -1,12 +1,12 @@
 {
   "name": "wochenplaner",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Wochenplaner zum Blättern, mit Erinnerungen (Android, Capacitor)",
   "scripts": {
     "build": "node scripts/build-www.js",
     "sync": "npm run build && npx cap sync android",
-    "test": "node --test tests/data.test.js",
+    "test": "node --test tests/data.test.js tests/update.test.js",
     "serve": "node scripts/serve.js 8138"
   },
   "dependencies": {
@@ -15,9 +15,11 @@
     "@capacitor/core": "8.7.2",
     "@capacitor/filesystem": "8.1.7",
     "@capacitor/local-notifications": "8.3.2",
-    "@capacitor/share": "8.0.4"
+    "@capacitor/share": "8.0.4",
+    "@capgo/capacitor-updater": "8.54.13"
   },
   "devDependencies": {
     "@capacitor/cli": "8.7.2"
-  }
+  },
+  "minNative": "1.0.4"
 }

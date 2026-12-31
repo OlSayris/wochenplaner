@@ -5,7 +5,7 @@ Alle Daten bleiben auf dem Gerät.
 
 ## Installieren
 [Neueste APK herunterladen](https://github.com/OlSayris/wochenplaner/releases/latest/download/wochenplaner.apk),
-auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Updates meldet die App selbst.
+auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Updates lädt die App selbst; danach genügt „Neu starten“. Nur wenn sich der Android-Teil ändert (dann `minNative` in package.json auf die neue Version setzen), braucht es wieder die APK.
 
 ![QR-Code zum Download](wochenplaner-qr.png)
 

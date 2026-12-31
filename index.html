@@ -16,7 +16,8 @@
 </header>
 
 <div id="updBar" class="updbar" hidden>
-  <span id="updText"></span>
+  <span id="updText" role="status"></span>
+  <progress id="updProg" max="100" value="0" aria-label="Fortschritt" hidden></progress>
   <button type="button" id="updBtn">Aktualisieren</button>
 </div>
 
@@ -156,6 +157,7 @@
 <script src="js/page.js"></script>
 <script src="js/calendar.js"></script>
 <script src="js/app.js"></script>
+<script src="js/update.js"></script>
 <script src="js/menu.js"></script>
 </body>
 </html>

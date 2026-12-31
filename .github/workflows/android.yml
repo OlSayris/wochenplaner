@@ -29,6 +29,7 @@ jobs:
           V=$(node -p "require('./package.json').version")
           IFS=. read -r MA MI PA <<< "$V"
           echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "min_native=$(node -p "require('./package.json').minNative")" >> "$GITHUB_OUTPUT"
           echo "code=$((MA*10000 + MI*100 + PA))" >> "$GITHUB_OUTPUT"
           if gh release view "v$V" >/dev/null 2>&1; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -81,6 +82,9 @@ jobs:
           V="${{ steps.v.outputs.version }}"
           cp "$APK" "wochenplaner-$V.apk"
           cp "$APK" "wochenplaner.apk"
-          gh release create "v$V" "wochenplaner-$V.apk" "wochenplaner.apk" \
+          # Paket für das Update innerhalb der App: Inhalt von www/, index.html ganz oben
+          (cd www && zip -qr "../wochenplaner-web-$V.zip" .)
+          gh release create "v$V" "wochenplaner-$V.apk" "wochenplaner.apk" "wochenplaner-web-$V.zip" \
             --title "Wochenplaner $V" \
-            --notes "Android-App: wochenplaner-$V.apk herunterladen und installieren. Deine Daten bleiben beim Update erhalten."
+            --notes "Android-App: wochenplaner-$V.apk herunterladen und installieren. Deine Daten bleiben beim Update erhalten.
+          minNative: ${{ steps.v.outputs.min_native }}"
