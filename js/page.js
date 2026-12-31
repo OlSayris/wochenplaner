@@ -46,6 +46,7 @@ function itemRow(entry, day, actions) {
   check.addEventListener("click", (e) => { e.stopPropagation(); actions.toggle(entry.id, day); });
   const open = el("button", { type: "button", class: "open" },
     entry.time && el("time", { text: entry.time }),
+    sticker(entry.sticker),
     el("span", { text: entry.title }),
     entry.repeat !== "none" && icon("repeat", "Wiederholt sich"),
     entry.reminder !== null && icon("bell", "Mit Erinnerung"));
@@ -116,9 +117,10 @@ function buildPage(state, monday, actions) {
   const text = state.notes[week] || "";
   const note = el("button", { type: "button", class: text ? "note" : "note empty", text: text || "Notizen zur Woche" });
   note.addEventListener("click", () => actions.openNote(week));
-  const open = openEntries(state, monday, dayKey(new Date())).length;
+  const today = dayKey(new Date()), open = openTasks(state, monday, today).length;
+  const soon = days.includes(today) && countdown(state, today);
   const carry = open > 0 &&
-    el("button", { type: "button", class: "carry", "aria-label": `${open} offene in die nächste Woche übernehmen`, text: `${open} offen → nächste Woche` });
+    el("button", { type: "button", class: "carry", "aria-label": `${open} offene Aufgaben auf heute verschieben`, text: `${open} offen → heute` });
   if (carry) carry.addEventListener("click", () => actions.carry(monday));
   const weekend = el("li", { class: "weekend" }, ...days.slice(5).map((d) => dayCell(d, agenda[d], actions, marksOn(state, d), true)));
   weekend.style.flexGrow = Math.max(2, agenda[days[5]].length + 1.5, agenda[days[6]].length + 1.5);
@@ -127,7 +129,8 @@ function buildPage(state, monday, actions) {
   return el("article", { class: "page", "data-week": monday, "aria-label": `Kalenderwoche ${isoWeek(monday).week}` },
     el("header", { class: "page-head" },
       el("h2", { text: `KW ${isoWeek(monday).week}` }),
-      el("p", { text: `${shortDate(monday)} bis ${shortDate(addDays(monday, 6))}` })),
+      el("p", { text: `${shortDate(monday)} bis ${shortDate(addDays(monday, 6))}` }),
+      soon && el("p", { class: "countdown", text: soon })),
     el("ol", { class: "days" }, ...days.slice(0, 5).map((d) => dayCell(d, agenda[d], actions, marksOn(state, d))), weekend),
     el("div", { class: "foot" }, note, carry));
 }

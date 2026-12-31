@@ -74,7 +74,7 @@ const actions = {
   mark: (id) => { const m = state.marks.find((x) => x.id === id); if (m) Calendar.openMark(m, id); },
   openNote: (week) => openNote(week),
   carry: (monday) => {
-    undoable(carryOver(state, monday, dayKey(new Date())), "In die nächste Woche übernommen");
+    undoable(carryToToday(state, monday, dayKey(new Date())), "Auf heute verschoben");
   },
 };
 
@@ -178,6 +178,21 @@ function renderWeekdays() {
   }));
 }
 
+let chosenSticker = "";
+/** Eine Zeile zum Wischen: kein Sticker oder einer der Vorlagen */
+function renderStickers() {
+  const options = [{ text: "" }, ...PRESETS];
+  $("#fSticker").replaceChildren(...options.map(({ text }) => {
+    const b = el("button", { type: "button", "aria-pressed": chosenSticker === text, "aria-label": text || "Kein Sticker", title: text || "Kein Sticker" },
+      sticker(text) || el("span", { text: "Kein" }));
+    b.addEventListener("click", () => {
+      chosenSticker = text;
+      for (const other of $("#fSticker").children) other.setAttribute("aria-pressed", other === b);
+    });
+    return b;
+  }));
+}
+
 function updateRepeatFields() {
   const repeats = $("#fRepeat").value !== "none";
   $("#untilWrap").hidden = !repeats;
@@ -202,6 +217,8 @@ function openEntry(id, day) {
   $("#fUntil").value = e ? e.until : "";
   $("#fNote").value = e ? e.note : "";
   colorChips($("#fColors"), "color", e ? e.color : 0);
+  chosenSticker = e ? e.sticker : "";
+  renderStickers();
   $("#more").open = true;
   renderDayPicker();
   updateRepeatFields();
@@ -228,7 +245,7 @@ async function saveEntry(event) {
     id: old ? old.id : crypto.randomUUID(), title: $("#fTitle").value, date: $("#fDate").value, time: $("#fTime").value,
     reminder: $("#fReminder").value, repeat: $("#fRepeat").value, until: $("#fUntil").value, note: $("#fNote").value,
     color: Number((document.querySelector("#fColors input:checked") || {}).value || 0),
-    weekdays: [...chosenDays], done: old ? old.done : {}, skip: old ? old.skip : {},
+    sticker: chosenSticker, weekdays: [...chosenDays], done: old ? old.done : {}, skip: old ? old.skip : {},
   };
   if (!raw.title.trim()) return formError("Bitte gib einen Titel ein.");
   if (!isDayKey(raw.date)) return formError("Bitte wähle ein Datum.");

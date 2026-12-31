@@ -44,6 +44,7 @@ function cleanEntry(e) {
     id: String(e.id), title: title.slice(0, 200), date: e.date, time: isTime(e.time) ? e.time : "",
     note: String(e.note || "").slice(0, 2000), color, repeat, weekdays, reminder,
     until: repeat !== "none" && isDayKey(e.until) && e.until >= e.date ? e.until : "",
+    sticker: PRESETS.some((p) => p.text === e.sticker) ? e.sticker : "",
     done: trueKeys(e.done), skip: repeat === "none" ? {} : trueKeys(e.skip),
   };
 }
@@ -59,6 +60,7 @@ function migrate(raw) {
     notes: Object.fromEntries(Object.entries(notes).filter(([k, v]) => /^\d{4}-W\d{2}$/.test(k) && typeof v === "string" && v)),
     categories: DEFAULT_CATEGORIES.map((n, i) => (typeof names[i] === "string" && names[i].trim() ? names[i].trim().slice(0, 24) : n)),
     allDayTime: isTime(d.allDayTime) ? d.allDayTime : "09:00",
+    morningTime: isTime(d.morningTime) ? d.morningTime : "",   // leer = keine Morgenübersicht
     holidayState: /^DE-[A-Z]{2}$/.test(d.holidayState) ? d.holidayState : "",   // leer = nicht anzeigen
   };
 }
@@ -189,14 +191,76 @@ function setWeekNote(state, week, text) {
   return { ...state, notes: text.trim() ? { ...rest, [week]: text } : rest };
 }
 
-/** Liegen gebliebene Einzeltermine der Woche: vor `today`, nicht abgehakt, keine Serien */
-const openEntries = (state, monday, today) =>
-  state.entries.filter((e) => e.repeat === "none" && !e.done[e.date] && e.date >= monday && e.date <= addDays(monday, 6) && e.date < today);
+/** Liegen gebliebene Aufgaben (ohne Uhrzeit, keine Serie, nicht abgehakt) vor `today`.
+    Die laufende Woche sammelt auch Älteres ein, eine vergangene Woche nur ihre eigenen. */
+function openTasks(state, monday, today) {
+  const sunday = addDays(monday, 6);
+  if (monday > today) return [];
+  return state.entries.filter((e) => e.repeat === "none" && !e.time && !e.done[e.date] && e.date < today
+    && (sunday >= today || (e.date >= monday && e.date <= sunday)));
+}
 
-/** Offene Einzeltermine auf denselben Wochentag der Folgewoche verschieben */
-function carryOver(state, monday, today) {
-  const ids = new Set(openEntries(state, monday, today).map((e) => e.id));
-  return { ...state, entries: state.entries.map((e) => (ids.has(e.id) ? { ...e, date: addDays(e.date, 7), done: {} } : e)) };
+/** Offene Aufgaben auf heute verschieben; Termine mit Uhrzeit bleiben, wo sie waren */
+function carryToToday(state, monday, today) {
+  const ids = new Set(openTasks(state, monday, today).map((e) => e.id));
+  return { ...state, entries: state.entries.map((e) => (ids.has(e.id) ? { ...e, date: today, done: {} } : e)) };
+}
+
+/** Treffer in Einträgen, Markierungen und Wochennotizen: Kommendes zuerst, dann Vergangenes rückwärts */
+function searchPlanner(state, query, today, max = 50) {
+  const q = query.trim().toLocaleLowerCase("de");
+  if (!q) return [];
+  const has = (...texts) => texts.some((x) => x.toLocaleLowerCase("de").includes(q));
+  const hits = [];
+  for (const e of state.entries) {
+    if (!has(e.title, e.note)) continue;
+    const day = occurrences(e, today, addDays(today, 800))[0] || occurrences(e, e.date, today).pop();
+    if (day) hits.push({ day, title: e.title, kind: "entry" });
+  }
+  for (const m of state.marks) {
+    if (has(m.text)) hits.push({ day: m.from <= today && m.to >= today ? today : m.from, title: m.text, kind: "mark" });
+  }
+  for (const [week, text] of Object.entries(state.notes)) {
+    if (!has(text)) continue;
+    const monday = addDays(mondayOf(`${week.slice(0, 4)}-01-04`), 7 * (Number(week.slice(6)) - 1));
+    hits.push({ day: monday, title: text, kind: "note" });
+  }
+  const upcoming = hits.filter((h) => h.day >= today).sort((a, b) => a.day.localeCompare(b.day));
+  const past = hits.filter((h) => h.day < today).sort((a, b) => b.day.localeCompare(a.day));
+  return [...upcoming, ...past].slice(0, max);
+}
+
+/** Eine Benachrichtigung am Morgen für jeden Tag, an dem etwas ansteht */
+function planDigest(state, now, days = 30) {
+  if (!state.morningTime) return [];
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const day = addDays(dayKey(now), i), at = parseDay(day, state.morningTime);
+    if (at <= now) continue;
+    const open = state.entries.filter((e) => occurrences(e, day, day).length && !e.done[day]).sort(byTime);
+    const marks = marksOn(state, day).map((m) => m.text).filter(Boolean);
+    if (!open.length && !marks.length) continue;
+    out.push({
+      id: notificationId("morgen", day), at, day, entryId: "",
+      title: open.length ? `Heute: ${open.length} ${open.length === 1 ? "Eintrag" : "Einträge"}` : `Heute: ${marks.join(", ")}`,
+      body: [...marks, ...open.map((e) => (e.time ? `${e.time} ${e.title}` : e.title))].join(", "),
+    });
+  }
+  return out;
+}
+
+/** „noch 12 Tage bis Urlaub“ für den nächsten Urlaub oder die nächste Reise; sonst leer */
+function countdown(state, today) {
+  const next = state.marks.filter((m) => (m.text === "Urlaub" || m.text === "Reise") && m.from > today).sort(byRange)[0];
+  if (!next) return "";
+  const n = daysBetween(today, next.from);
+  return n === 1 ? `morgen beginnt: ${next.text}` : `noch ${n} Tage bis ${next.text}`;
+}
+
+/** An die Sicherung erinnern: 30 Tage nach dem letzten Export (oder dem ersten Start), höchstens täglich */
+function backupDue(lastExport, baseline, lastNag, today) {
+  const since = lastExport || baseline;
+  return !!since && daysBetween(since, today) >= 30 && lastNag !== today;
 }
 
 /** Feiertage und Schulferien eines Bundeslands, die in den Zeitraum [from, to] fallen */
@@ -215,6 +279,6 @@ if (typeof module !== "undefined") {
     holidaysIn,
     SCHEMA, PRESETS, CATEGORY_COLORS, DEFAULT_CATEGORIES, REPEATS, REMINDERS, PLAN_DAYS, PLAN_MAX, isTime, cleanEntry, migrate,
     occurrences, weekAgenda, reminderDate, notificationId, planReminders, upsertEntry, removeEntry, skipOccurrence,
-    toggleDone, setWeekNote, openEntries, carryOver, cleanMark, marksOn, layoutMarks, upsertMark, removeMark,
+    toggleDone, setWeekNote, openTasks, carryToToday, searchPlanner, planDigest, countdown, backupDue, cleanMark, marksOn, layoutMarks, upsertMark, removeMark,
   };
 }

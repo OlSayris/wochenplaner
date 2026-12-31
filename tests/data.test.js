@@ -11,7 +11,7 @@ test("Montag und ISO-Kalenderwoche am Jahreswechsel (KW 53)", () => {
   assert.strictEqual(D.mondayOf("2026-12-30"), "2026-12-28");
   assert.deepStrictEqual(D.isoWeek("2027-01-03"), { year: 2026, week: 53 });
   assert.deepStrictEqual(D.isoWeek("2027-01-04"), { year: 2027, week: 1 });
-  assert.strictEqual(D.weekTitle("2026-12-28"), "Dezember 2026 / Januar 2027");
+  assert.strictEqual(D.weekTitle("2026-12-28"), "Dez 2026 / Jan 2027");
 });
 
 test("Tage zählen über die Zeitumstellung", () => {
@@ -67,12 +67,8 @@ test("Erinnerungen sind begrenzt und haben eindeutige int-IDs", () => {
   assert.ok(plan.every((p) => Number.isInteger(p.id) && p.id > 0 && p.id < 2 ** 31));
 });
 
-test("Abhaken und Übernehmen verändern den alten Zustand nicht", () => {
+test("Abhaken verändert den alten Zustand nicht", () => {
   const s = stateWith(entry({ id: "1" }), entry({ id: "2", done: { "2026-12-30": true } }), entry({ id: "3", repeat: "weekly" }));
-  const moved = M.carryOver(s, "2026-12-28", "2026-12-31");
-  assert.deepStrictEqual(M.carryOver(s, "2026-12-28", "2026-12-30"), s);   // heute und später bleibt stehen
-  assert.deepStrictEqual(moved.entries.map((e) => e.date), ["2027-01-06", "2026-12-30", "2026-12-30"]);
-  assert.strictEqual(s.entries[0].date, "2026-12-30");
   const toggled = M.toggleDone(M.toggleDone(s, "1", "2026-12-30"), "1", "2026-12-30");
   assert.deepStrictEqual(toggled.entries[0].done, {});
 });

@@ -52,8 +52,9 @@ const weekId = (key) => { const { year, week } = isoWeek(key); return `${year}-W
 function weekTitle(monday) {
   const a = parseDay(monday), b = parseDay(addDays(monday, 6));
   const first = `${MONTHS[a.getMonth()]}`, last = `${MONTHS[b.getMonth()]}`;
-  if (a.getFullYear() !== b.getFullYear()) return `${first} ${a.getFullYear()} / ${last} ${b.getFullYear()}`;
-  if (a.getMonth() !== b.getMonth()) return `${first} / ${last} ${b.getFullYear()}`;
+  const short = (m) => (m.length > 4 ? m.slice(0, 3) : m);   // zwei Monate: gekürzt, passt neben die Knöpfe
+  if (a.getFullYear() !== b.getFullYear()) return `${short(first)} ${a.getFullYear()} / ${short(last)} ${b.getFullYear()}`;
+  if (a.getMonth() !== b.getMonth()) return `${short(first)} / ${short(last)} ${b.getFullYear()}`;
   return `${first} ${a.getFullYear()}`;
 }
 

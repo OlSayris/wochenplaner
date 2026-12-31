@@ -3,6 +3,9 @@
 
 async function showNotifyState() {
   const s = await Notify.status();
+  $("#morningOn").checked = !!state.morningTime;
+  $("#morningWrap").hidden = !state.morningTime;
+  $("#morningTime").value = state.morningTime;
   $("#btnAllow").hidden = !s.supported || s.granted;
   $("#btnExact").hidden = !s.supported || s.exact;
   $("#btnTest").hidden = !s.supported;
@@ -23,7 +26,25 @@ const backupLabel = (name) => {
   return `${shortDate(day)}${day.slice(0, 4)}${tag.length ? ` (${tag.join(" ").replaceAll("-", " ")})` : ""}`;
 };
 
+const EXPORT_KEY = "wochenplaner-export", BASE_KEY = "wochenplaner-export-basis", NAG_KEY = "wochenplaner-export-erinnert";
+
+function showExportState() {
+  const last = localStorage.getItem(EXPORT_KEY);
+  $("#sumData").textContent = last ? `Zuletzt ${shortDate(last)}${last.slice(0, 4)}` : "Noch nie";
+}
+
+/** Beim Start: nach 30 Tagen ohne Sicherung außerhalb des Handys daran erinnern */
+function remindBackup() {
+  const today = dayKey(new Date());
+  if (!localStorage.getItem(BASE_KEY)) localStorage.setItem(BASE_KEY, today);
+  if (Store.isBroken() || !(state.entries.length || state.marks.length)) return;
+  if (!backupDue(localStorage.getItem(EXPORT_KEY) || "", localStorage.getItem(BASE_KEY), localStorage.getItem(NAG_KEY) || "", today)) return;
+  localStorage.setItem(NAG_KEY, today);
+  toast("Sichere deine Daten außerhalb des Handys", { label: "Jetzt sichern", run: exportData });
+}
+
 async function openMenu() {
+  showExportState();
   $("#allDayTime").value = state.allDayTime;
   showHolidayState();
   for (const d of document.querySelectorAll("details.set")) d.open = false;   // immer mit der Übersicht beginnen
@@ -71,6 +92,8 @@ async function exportData() {
       a.click();
       URL.revokeObjectURL(a.href);
     }
+    localStorage.setItem(EXPORT_KEY, dayKey(new Date()));   // erst nach gelungenem Teilen
+    showExportState();
   } catch (err) {
     if (!/cancel/i.test(String(err && err.message))) toast("Export nicht möglich");
   }
@@ -93,6 +116,12 @@ function initMenu() {
     await showNotifyState();
   });
   $("#allDayTime").addEventListener("change", (e) => { if (isTime(e.target.value)) commit({ ...state, allDayTime: e.target.value }); });
+  $("#morningOn").addEventListener("change", async (e) => {
+    commit({ ...state, morningTime: e.target.checked ? "07:00" : "" });
+    if (e.target.checked && Notify.supported && !(await Notify.request())) toast("Benachrichtigungen sind nicht erlaubt");
+    await showNotifyState();
+  });
+  $("#morningTime").addEventListener("change", (e) => { if (isTime(e.target.value)) commit({ ...state, morningTime: e.target.value }); });
   $("#btnExport").addEventListener("click", exportData);
   $("#fileImport").addEventListener("change", async (e) => {
     const file = e.target.files[0];
@@ -135,9 +164,11 @@ function initAndroid() {
   initEntryDialog();
   initNavigation();
   initMenu();
+  initSearch();
   book.show(mondayOf(dayKey(new Date())));
   initAndroid();
   if (loaded.message) toast(loaded.message);
+  else remindBackup();
   $("#version").textContent = window.APP_VERSION ? `Version ${window.APP_VERSION}` : "Testversion im Browser";
   document.addEventListener("visibilitychange", onResume);
   scheduleSync();

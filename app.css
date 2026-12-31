@@ -296,3 +296,17 @@ details.set { border-bottom: 1px solid var(--rule); }
 .set summary output { display: flex; gap: 4px; font-weight: 400; color: var(--muted); }
 .set[open] { padding-bottom: 12px; }
 .about { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: var(--muted); font-size: .85rem; }
+
+/* ---------- Suche, Sticker am Eintrag, Countdown ---------- */
+.searchlist { margin: 8px 0 0; padding: 0; list-style: none; }
+.searchlist button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 48px; padding: 4px 2px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: transparent; text-align: left; }
+.searchlist small { color: var(--muted); }
+.searchlist span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stickerpick { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-bottom: 4px; }
+.stickerpick button { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; font-size: .75rem; }
+.stickerpick button[aria-pressed="true"] { border: 3px solid var(--ink); background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.stickerpick .sticker { width: 30px; height: 30px; }
+.page-head { flex-wrap: wrap; row-gap: 0; }
+.page-head .countdown { flex-basis: 100%; font-size: .8rem; font-weight: 700; color: var(--ribbon); }
+.switch { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
+.switch input[type="checkbox"] { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; }

@@ -10,6 +10,9 @@
 <body>
 <header class="cover">
   <h1 id="title">Wochenplaner</h1>
+  <button type="button" id="btnSearch" class="iconbtn" aria-label="Suchen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l4 4"/></svg>
+  </button>
   <button type="button" id="btnMenu" class="iconbtn" aria-label="Einstellungen">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </button>
@@ -49,6 +52,14 @@
   <div class="actions"><button type="button" id="calToday">Heute</button><span class="spacer"></span><button type="button" data-close>Schließen</button></div>
 </dialog>
 
+<dialog id="searchDlg">
+  <h2>Suchen</h2>
+  <input type="search" id="searchText" aria-label="Suchbegriff" placeholder="z. B. Zahnarzt" autocomplete="off">
+  <p id="searchNone" class="hint" role="status"></p>
+  <ul id="searchList" class="searchlist"></ul>
+  <div class="actions"><button type="button" data-close>Schließen</button></div>
+</dialog>
+
 <dialog id="entryDlg">
   <form id="entryForm" novalidate>
     <h2 id="entryHead">Neuer Eintrag</h2>
@@ -60,10 +71,11 @@
     </div>
     <label>Erinnerung<select id="fReminder"></select></label>
     <details id="more">
-      <summary>Wiederholen, Farbe, Notiz</summary>
+      <summary>Wiederholen, Sticker, Farbe, Notiz</summary>
       <label>Wiederholen<select id="fRepeat"></select></label>
       <div id="fWeekdays" class="weekpick" role="group" aria-label="An diesen Wochentagen" hidden></div>
       <label id="untilWrap">Wiederholen bis (leer = immer)<input type="date" id="fUntil"></label>
+      <div id="fSticker" class="stickerpick" role="group" aria-label="Sticker"></div>
       <fieldset class="chips"><legend>Farbe</legend><div id="fColors"></div></fieldset>
       <label>Notiz<textarea id="fNote" rows="2" maxlength="2000"></textarea></label>
     </details>
@@ -92,6 +104,8 @@
       <button type="button" id="btnTest">Test senden</button>
     </div>
     <label>Uhrzeit für ganztägige Einträge<input type="time" id="allDayTime"></label>
+    <label class="switch"><input type="checkbox" id="morningOn"> Morgenübersicht: was heute ansteht</label>
+    <label id="morningWrap">Uhrzeit der Übersicht<input type="time" id="morningTime"></label>
   </details>
 
   <details class="set" name="set">
@@ -106,7 +120,7 @@
   </details>
 
   <details class="set" name="set">
-    <summary><span>Daten sichern</span><output>Auf diesem Gerät</output></summary>
+    <summary><span>Daten sichern</span><output id="sumData"></output></summary>
     <p class="hint">Die App sichert täglich und vor jedem Update von selbst.</p>
     <div class="actions start">
       <button type="button" id="btnExport">Als Datei speichern</button>
@@ -171,6 +185,7 @@
 <script src="js/calendar.js"></script>
 <script src="js/app.js"></script>
 <script src="js/update.js"></script>
+<script src="js/search.js"></script>
 <script src="js/menu.js"></script>
 </body>
 </html>

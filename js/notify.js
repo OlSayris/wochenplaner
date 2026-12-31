@@ -34,7 +34,8 @@ const Notify = (() => {
     if (!s.granted) return;
     await channel();
     const pending = (await LN.getPending()).notifications.filter((n) => Number(n.id) !== TEST_ID);
-    const plan = planReminders(state, new Date());
+    const now = new Date();
+    const plan = [...planReminders(state, now), ...planDigest(state, now)];   // gemeinsam, sonst löscht eins das andere
     // Erst planen (gleiche ID ersetzt), dann nur Überholtes löschen: ein Abbruch dazwischen verliert nichts
     if (plan.length) await LN.schedule({ notifications: plan.map((r) => toNative(r, s.exact)) });
     const planned = new Set(plan.map((r) => r.id));
