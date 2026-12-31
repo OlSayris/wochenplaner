@@ -45,7 +45,6 @@
   </div>
   <div id="calBody"></div>
   <ul id="calInfo" class="calinfo" aria-label="Feiertage und Ferien im Monat" hidden></ul>
-  <label class="holipick">Feiertage &amp; Ferien<select id="holidayState"><option value="">Aus</option></select></label>
   <p id="calHint" class="calhint">Tag antippen zum Ansehen, über Tage ziehen zum Markieren</p>
   <div class="actions"><button type="button" id="calToday">Heute</button><span class="spacer"></span><button type="button" data-close>Schließen</button></div>
 </dialog>
@@ -86,6 +85,7 @@
   <div class="tabs" role="tablist">
     <button type="button" role="tab" data-tab="notif" aria-selected="true">Erinnern</button>
     <button type="button" role="tab" data-tab="colors" aria-selected="false">Farben</button>
+    <button type="button" role="tab" data-tab="holidays" aria-selected="false">Ferien</button>
     <button type="button" role="tab" data-tab="data" aria-selected="false">Daten</button>
   </div>
   <section data-panel="notif">
@@ -99,6 +99,10 @@
   </section>
   <section data-panel="colors" hidden>
     <div id="catNames"></div>
+  </section>
+  <section data-panel="holidays" hidden>
+    <label>Feiertage und Ferien im Kalender<select id="holidayState"><option value="">Aus</option></select></label>
+    <p class="hint">Wähle dein Bundesland. Die Daten liegen für 2026 bis 2030 vor.</p>
   </section>
   <section data-panel="data" hidden>
     <p class="hint">Alles bleibt auf diesem Gerät. Die App sichert täglich und vor jedem Update.</p>

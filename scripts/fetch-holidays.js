@@ -1,8 +1,8 @@
 // Holt gesetzliche Feiertage und Schulferien (Deutschland) von openholidaysapi.org und schreibt js/holidays.js.
-// Aufruf, wenn neue Jahre veröffentlicht sind: node scripts/fetch-holidays.js 2027 2030
+// Aufruf, wenn neue Jahre veröffentlicht sind: node scripts/fetch-holidays.js 2026 2030
 const fs = require("fs");
 const path = require("path");
-const [first, last] = [Number(process.argv[2] || 2027), Number(process.argv[3] || 2030)];
+const [first, last] = [Number(process.argv[2] || 2026), Number(process.argv[3] || 2030)];
 const API = "https://openholidaysapi.org";
 
 async function get(endpoint, params) {

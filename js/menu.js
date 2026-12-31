@@ -19,6 +19,7 @@ const backupLabel = (name) => {
 
 async function openMenu() {
   $("#allDayTime").value = state.allDayTime;
+  $("#holidayState").value = state.holidayState;
   $("#catNames").replaceChildren(...state.categories.map((name, i) => {
     const input = el("input", { maxlength: "24", "aria-label": `Name für Farbe ${i + 1}` });
     input.value = name;
@@ -69,6 +70,10 @@ function showTab(name) {
 }
 
 function initMenu() {
+  const region = $("#holidayState");
+  region.append(...Object.entries(HOLIDAY_DATA.states).sort((a, b) => a[1].localeCompare(b[1], "de"))
+    .map(([code, name]) => el("option", { value: code, text: name })));
+  region.addEventListener("change", () => commit({ ...state, holidayState: region.value }));
   $("#btnMenu").addEventListener("click", openMenu);
   for (const t of document.querySelectorAll("[data-tab]")) t.addEventListener("click", () => showTab(t.dataset.tab));
   $("#btnAllow").addEventListener("click", async () => {

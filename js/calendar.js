@@ -111,7 +111,6 @@ const Calendar = (() => {
     $("#calHint").hidden = mode !== "month";
     $("#calBody").replaceChildren(mode === "month" ? monthView() : yearView());
     for (const t of document.querySelectorAll("[data-mode]")) t.setAttribute("aria-selected", t.dataset.mode === mode);
-    $("#holidayState").value = state.holidayState;
     renderInfo();
   }
 
@@ -223,10 +222,6 @@ const Calendar = (() => {
       if (cell && e.detail === 0) pick(range(cell.dataset.day, cell.dataset.day));
     });
 
-    const select = $("#holidayState");
-    select.append(...Object.entries(HOLIDAY_DATA.states).sort((a, b) => a[1].localeCompare(b[1], "de"))
-      .map(([code, name]) => el("option", { value: code, text: name })));
-    select.addEventListener("change", () => commit({ ...state, holidayState: select.value }));
     $("#calPrev").addEventListener("click", () => step(-1));
     $("#calNext").addEventListener("click", () => step(1));
     // Erst zum aktuellen Monat springen; steht er schon da, den heutigen Tag öffnen – nie wirkungslos
