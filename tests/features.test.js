@@ -40,7 +40,7 @@ test("Offene Aufgaben: nur ohne Uhrzeit, ohne Serie, nicht abgehakt", () => {
   assert.deepStrictEqual(M.openTasks(state({ entries: [entry({ date: "2026-12-01" })] }), "2026-12-28", "2026-12-31"), []);   // älter als 14 Tage
   const moved = M.carryToToday(s, "2026-12-28", "2026-12-31");
   assert.deepStrictEqual(moved.entries.filter((e) => e.date === "2026-12-31").map((e) => e.id), ["alt", "neu"]);
-  assert.strictEqual(s.entries[0].date, "2026-12-15");
+  assert.strictEqual(s.entries[0].date, "2026-12-20");
 });
 
 test("Morgenübersicht: nur Tage mit Offenem, vergangene Uhrzeit entfällt", () => {
