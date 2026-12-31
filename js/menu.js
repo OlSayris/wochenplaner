@@ -6,10 +6,16 @@ async function showNotifyState() {
   $("#btnAllow").hidden = !s.supported || s.granted;
   $("#btnExact").hidden = !s.supported || s.exact;
   $("#btnTest").hidden = !s.supported;
+  $("#sumNotif").textContent = !s.supported ? "Nur in der App" : s.granted ? "An" : "Aus";
   $("#notifState").textContent = !s.supported ? "Benachrichtigungen gibt es nur in der Android-App."
     : !s.granted ? "Ausgeschaltet: Erinnerungen kommen nicht an."
     : !s.exact ? "Eingeschaltet, aber Android darf sie verzögern."
     : "Eingeschaltet.";
+}
+
+function showHolidayState() {
+  $("#holidayState").value = state.holidayState;
+  $("#sumHoliday").textContent = HOLIDAY_DATA.states[state.holidayState] || "Aus";
 }
 
 const backupLabel = (name) => {
@@ -19,7 +25,13 @@ const backupLabel = (name) => {
 
 async function openMenu() {
   $("#allDayTime").value = state.allDayTime;
-  $("#holidayState").value = state.holidayState;
+  showHolidayState();
+  for (const d of document.querySelectorAll("details.set")) d.open = false;   // immer mit der Übersicht beginnen
+  $("#sumColors").replaceChildren(...CATEGORY_COLORS.map((c) => {
+    const dot = el("span", { class: "dot" });
+    dot.style.setProperty("--c", c);
+    return dot;
+  }));
   $("#catNames").replaceChildren(...state.categories.map((name, i) => {
     const input = el("input", { maxlength: "24", "aria-label": `Name für Farbe ${i + 1}` });
     input.value = name;
@@ -64,18 +76,12 @@ async function exportData() {
   }
 }
 
-function showTab(name) {
-  for (const t of document.querySelectorAll("[data-tab]")) t.setAttribute("aria-selected", t.dataset.tab === name);
-  for (const p of document.querySelectorAll("[data-panel]")) p.hidden = p.dataset.panel !== name;
-}
-
 function initMenu() {
   const region = $("#holidayState");
   region.append(...Object.entries(HOLIDAY_DATA.states).sort((a, b) => a[1].localeCompare(b[1], "de"))
     .map(([code, name]) => el("option", { value: code, text: name })));
-  region.addEventListener("change", () => commit({ ...state, holidayState: region.value }));
+  region.addEventListener("change", () => { commit({ ...state, holidayState: region.value }); showHolidayState(); });
   $("#btnMenu").addEventListener("click", openMenu);
-  for (const t of document.querySelectorAll("[data-tab]")) t.addEventListener("click", () => showTab(t.dataset.tab));
   $("#btnAllow").addEventListener("click", async () => {
     if (!(await Notify.request())) toast("Bitte in den Android-Einstellungen unter Apps, Wochenplaner, Benachrichtigungen einschalten");
     scheduleSync();

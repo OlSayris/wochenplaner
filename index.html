@@ -82,38 +82,43 @@
 
 <dialog id="menuDlg">
   <h2>Einstellungen</h2>
-  <div class="tabs" role="tablist">
-    <button type="button" role="tab" data-tab="notif" aria-selected="true">Erinnern</button>
-    <button type="button" role="tab" data-tab="colors" aria-selected="false">Farben</button>
-    <button type="button" role="tab" data-tab="holidays" aria-selected="false">Ferien</button>
-    <button type="button" role="tab" data-tab="data" aria-selected="false">Daten</button>
-  </div>
-  <section data-panel="notif">
+
+  <details class="set" name="set">
+    <summary><span>Erinnerungen</span><output id="sumNotif"></output></summary>
     <p id="notifState" class="hint"></p>
     <div class="actions start">
       <button type="button" id="btnAllow">Benachrichtigungen erlauben</button>
       <button type="button" id="btnExact">Pünktliche Alarme erlauben</button>
-      <button type="button" id="btnTest">Test-Benachrichtigung</button>
+      <button type="button" id="btnTest">Test senden</button>
     </div>
-    <label>Uhrzeit für Erinnerungen an ganztägige Einträge<input type="time" id="allDayTime"></label>
-  </section>
-  <section data-panel="colors" hidden>
+    <label>Uhrzeit für ganztägige Einträge<input type="time" id="allDayTime"></label>
+  </details>
+
+  <details class="set" name="set">
+    <summary><span>Feiertage &amp; Ferien</span><output id="sumHoliday"></output></summary>
+    <label>Bundesland<select id="holidayState"><option value="">Nicht anzeigen</option></select></label>
+    <p class="hint">Erscheinen im Kalender, für die Jahre 2026 bis 2030.</p>
+  </details>
+
+  <details class="set" name="set">
+    <summary><span>Farben benennen</span><output id="sumColors" aria-hidden="true"></output></summary>
     <div id="catNames"></div>
-  </section>
-  <section data-panel="holidays" hidden>
-    <label>Feiertage und Ferien im Kalender<select id="holidayState"><option value="">Aus</option></select></label>
-    <p class="hint">Wähle dein Bundesland. Die Daten liegen für 2026 bis 2030 vor.</p>
-  </section>
-  <section data-panel="data" hidden>
-    <p class="hint">Alles bleibt auf diesem Gerät. Die App sichert täglich und vor jedem Update.</p>
+  </details>
+
+  <details class="set" name="set">
+    <summary><span>Daten sichern</span><output>Auf diesem Gerät</output></summary>
+    <p class="hint">Die App sichert täglich und vor jedem Update von selbst.</p>
     <div class="actions start">
-      <button type="button" id="btnExport">Daten exportieren</button>
-      <label class="filebtn">Daten importieren<input type="file" id="fileImport" accept=".json,application/json"></label>
+      <button type="button" id="btnExport">Als Datei speichern</button>
+      <label class="filebtn">Datei einlesen<input type="file" id="fileImport" accept=".json,application/json"></label>
     </div>
-    <label>Sicherung wiederherstellen<select id="backupList"></select></label>
-    <p class="hint" id="version">Version wird geladen</p>
-    <div class="actions start"><button type="button" id="btnUpdate">Nach Updates suchen</button></div>
-  </section>
+    <label>Früheren Stand zurückholen<select id="backupList"></select></label>
+  </details>
+
+  <div class="about">
+    <span id="version">Version wird geladen</span>
+    <button type="button" id="btnUpdate">Nach Updates suchen</button>
+  </div>
   <div class="actions"><button type="button" class="primary" data-close>Fertig</button></div>
 </dialog>
 
