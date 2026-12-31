@@ -13,7 +13,8 @@ function renderHits() {
     b.addEventListener("click", () => {
       $("#searchDlg").close();
       book.show(mondayOf(h.day));
-      openDay(h.day);
+      if (h.kind === "note") openNote(weekId(h.day));
+      else openDay(h.day);
     });
     return el("li", {}, b);
   }));

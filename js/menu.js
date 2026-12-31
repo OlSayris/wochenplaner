@@ -118,7 +118,10 @@ function initMenu() {
   $("#allDayTime").addEventListener("change", (e) => { if (isTime(e.target.value)) commit({ ...state, allDayTime: e.target.value }); });
   $("#morningOn").addEventListener("change", async (e) => {
     commit({ ...state, morningTime: e.target.checked ? "07:00" : "" });
-    if (e.target.checked && Notify.supported && !(await Notify.request())) toast("Benachrichtigungen sind nicht erlaubt");
+    if (e.target.checked && Notify.supported) {
+      if (!(await Notify.request())) toast("Benachrichtigungen sind nicht erlaubt");
+      scheduleSync();   // erst jetzt ist die Erlaubnis da
+    }
     await showNotifyState();
   });
   $("#morningTime").addEventListener("change", (e) => { if (isTime(e.target.value)) commit({ ...state, morningTime: e.target.value }); });

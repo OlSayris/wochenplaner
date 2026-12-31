@@ -192,12 +192,12 @@ function setWeekNote(state, week, text) {
 }
 
 /** Liegen gebliebene Aufgaben (ohne Uhrzeit, keine Serie, nicht abgehakt) vor `today`.
-    Die laufende Woche sammelt auch Älteres ein, eine vergangene Woche nur ihre eigenen. */
+    Die laufende Woche sammelt bis zu 14 Tage rückwärts ein, eine vergangene Woche nur ihre eigenen. */
 function openTasks(state, monday, today) {
-  const sunday = addDays(monday, 6);
+  const sunday = addDays(monday, 6), oldest = addDays(today, -14);   // nicht die ganze Vergangenheit umschreiben
   if (monday > today) return [];
   return state.entries.filter((e) => e.repeat === "none" && !e.time && !e.done[e.date] && e.date < today
-    && (sunday >= today || (e.date >= monday && e.date <= sunday)));
+    && (sunday >= today ? e.date >= oldest : e.date >= monday && e.date <= sunday));
 }
 
 /** Offene Aufgaben auf heute verschieben; Termine mit Uhrzeit bleiben, wo sie waren */
@@ -214,7 +214,9 @@ function searchPlanner(state, query, today, max = 50) {
   const hits = [];
   for (const e of state.entries) {
     if (!has(e.title, e.note)) continue;
-    const day = occurrences(e, today, addDays(today, 800))[0] || occurrences(e, e.date, today).pop();
+    // Einzeltermin: sein Datum, egal wie weit weg. Serie: nächster Termin, sonst der letzte
+    const from = e.date > today ? e.date : today;
+    const day = e.repeat === "none" ? e.date : occurrences(e, from, addDays(from, 800))[0] || occurrences(e, e.date, today).pop();
     if (day) hits.push({ day, title: e.title, kind: "entry" });
   }
   for (const m of state.marks) {

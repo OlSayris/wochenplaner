@@ -24,6 +24,8 @@ test("Suche: Serien mit nächstem Termin, Kommende zuerst, auch Markierungen und
   const hits = M.searchPlanner(s, "zahnARZT", "2026-12-31");
   assert.deepStrictEqual(hits.map((h) => h.day), ["2027-01-05", "2027-02-01", "2026-12-29", "2026-12-28"]);
   assert.deepStrictEqual(M.searchPlanner(s, "  ", "2026-12-31"), []);
+  const far = state({ entries: [entry({ title: "Pass", date: "2030-01-01" })] });
+  assert.strictEqual(M.searchPlanner(far, "pass", "2026-12-31")[0].day, "2030-01-01");
 });
 
 test("Offene Aufgaben: nur ohne Uhrzeit, ohne Serie, nicht abgehakt", () => {
@@ -35,6 +37,7 @@ test("Offene Aufgaben: nur ohne Uhrzeit, ohne Serie, nicht abgehakt", () => {
   assert.deepStrictEqual(ids("2026-12-28"), ["alt", "neu"]);   // aktuelle Woche: auch Älteres
   assert.deepStrictEqual(ids("2026-12-14"), ["alt"]);          // alte Woche: nur diese
   assert.deepStrictEqual(ids("2027-01-04"), []);
+  assert.deepStrictEqual(M.openTasks(state({ entries: [entry({ date: "2026-12-01" })] }), "2026-12-28", "2026-12-31"), []);   // älter als 14 Tage
   const moved = M.carryToToday(s, "2026-12-28", "2026-12-31");
   assert.deepStrictEqual(moved.entries.filter((e) => e.date === "2026-12-31").map((e) => e.id), ["alt", "neu"]);
   assert.strictEqual(s.entries[0].date, "2026-12-15");
