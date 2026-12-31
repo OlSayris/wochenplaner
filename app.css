@@ -262,3 +262,9 @@ dialog.calendar[open] { display: flex; flex-direction: column; gap: 6px; }
 .items .tag span, .daylist .tag span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .items .tag:has(.sticker) { height: 26px; }
 .preset { display: flex; align-items: center; gap: 5px; }
+
+/* ---------- Löschen im Tagesfenster ---------- */
+.del { flex: none; display: grid; place-items: center; width: 44px; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.del svg { width: 20px; height: 20px; }
+.markrow { display: flex; align-items: center; }
+.markrow .tag { flex: 1; min-width: 0; }

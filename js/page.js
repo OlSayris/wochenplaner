@@ -4,6 +4,7 @@
 const ICON_PATHS = {
   bell: "M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 21h4",
   repeat: "M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4",
+  trash: "M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
 };
 
 function el(tag, props = {}, ...children) {
@@ -32,6 +33,13 @@ const ROW = 30;   // Zeilenhöhe in px, entspricht --row in app.css
 
 const shortDate = (key) => `${Number(key.slice(8))}.${Number(key.slice(5, 7))}.`;
 
+/** Papierkorb am Zeilenende, nur dort, wo die Ansicht Löschen anbietet (Tagesfenster) */
+function deleteButton(label, run) {
+  const b = el("button", { type: "button", class: "del", "aria-label": label }, icon("trash", ""));
+  b.addEventListener("click", (e) => { e.stopPropagation(); run(); });
+  return b;
+}
+
 function itemRow(entry, day, actions) {
   const done = !!entry.done[day];
   const check = el("button", { type: "button", class: "check", role: "checkbox", "aria-checked": done, "aria-label": `${entry.title} erledigt` }, el("i"));
@@ -42,7 +50,8 @@ function itemRow(entry, day, actions) {
     entry.repeat !== "none" && icon("repeat", "Wiederholt sich"),
     entry.reminder !== null && icon("bell", "Mit Erinnerung"));
   open.addEventListener("click", (e) => { e.stopPropagation(); actions.edit(entry.id, day); });
-  const row = el("li", { class: done ? "item done" : "item" }, check, open);
+  const row = el("li", { class: done ? "item done" : "item" }, check, open,
+    actions.remove && deleteButton(`${entry.title} löschen`, () => actions.remove(entry, day)));
   row.style.setProperty("--c", CATEGORY_COLORS[entry.color]);
   return row;
 }
@@ -54,7 +63,8 @@ const sticker = (text) => Object.hasOwn(STICKERS, text) && el("img", { class: "s
 function markRow(mark, actions) {
   const button = el("button", { type: "button", class: "tag" }, sticker(mark.text), el("span", { text: mark.text || "Markiert" }));
   button.addEventListener("click", (e) => { e.stopPropagation(); actions.mark(mark.id); });
-  const row = el("li", {}, button);
+  const row = el("li", { class: "markrow" }, button,
+    actions.removeMark && deleteButton(`Markierung ${mark.text} löschen`, () => actions.removeMark(mark.id)));
   row.style.setProperty("--c", CATEGORY_COLORS[mark.color]);
   return row;
 }

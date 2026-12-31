@@ -47,7 +47,11 @@ function commit(next, { redraw = true } = {}) {
   if ($("#toast button")) $("#toast").hidden = true;   // neuere Änderung: altes „Rückgängig“ verfällt
   Store.save(state).then((ok) => { if (!ok) toast("Nicht gespeichert! Bitte Daten exportieren und App neu starten."); });
   scheduleSync();
-  if (redraw) { book.show(book.monday); Calendar.render(); }
+  if (redraw) {
+    book.show(book.monday);
+    Calendar.render();
+    if ($("#dayDlg").open) openDay(shownDay);   // auch nach „Rückgängig“ aktuell
+  }
 }
 
 let syncTimer;
@@ -95,16 +99,21 @@ function dayPresets(day) {
       if (!existing) commit(upsertMark(state, { id: crypto.randomUUID(), from: day, to: day, ...p }));
       else if (existing.from === existing.to) commit(removeMark(state, existing.id));   // zweites Antippen nimmt es zurück
       else { $("#dayDlg").close(); actions.mark(existing.id); return; }                  // Zeitraum: bearbeiten
-      openDay(day);
     });
     return b;
   });
 }
 
+let shownDay = "";
 function openDay(day) {
+  shownDay = day;
   $("#dayHead").textContent = `${WEEKDAYS_LONG[weekdayIndex(day)]}, ${shortDate(day)}`;
   const dialogActions = {
-    toggle: (id, d) => { actions.toggle(id, d); openDay(d); },
+    toggle: (id, d) => actions.toggle(id, d),
+    // Bei Serien nur diesen Termin; die ganze Serie löscht man im Eintrag
+    remove: (entry, d) => undoable(entry.repeat === "none" ? removeEntry(state, entry.id) : skipOccurrence(state, entry.id, d),
+      entry.repeat === "none" ? "Eintrag gelöscht" : "Termin gelöscht"),
+    removeMark: (id) => undoable(removeMark(state, id), "Markierung gelöscht"),
     edit: (id, d) => { $("#dayDlg").close(); actions.edit(id, d); },
     mark: (id) => { $("#dayDlg").close(); actions.mark(id); },
   };
