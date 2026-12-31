@@ -202,7 +202,7 @@ function openEntry(id, day) {
   $("#fUntil").value = e ? e.until : "";
   $("#fNote").value = e ? e.note : "";
   colorChips($("#fColors"), "color", e ? e.color : 0);
-  $("#more").open = !!e && (e.repeat !== "none" || e.color !== 0 || !!e.note);
+  $("#more").open = true;
   renderDayPicker();
   updateRepeatFields();
   const series = !!e && e.repeat !== "none";

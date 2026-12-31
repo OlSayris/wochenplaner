@@ -1,7 +1,7 @@
 {
   "name": "wochenplaner",
   "private": true,
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Wochenplaner zum Blättern, mit Erinnerungen (Android, Capacitor)",
   "scripts": {
     "build": "node scripts/build-www.js",
