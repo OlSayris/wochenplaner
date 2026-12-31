@@ -309,4 +309,4 @@ details.set { border-bottom: 1px solid var(--rule); }
 .page-head { flex-wrap: wrap; row-gap: 0; }
 .page-head .countdown { flex-basis: 100%; font-size: .8rem; font-weight: 700; color: var(--ribbon); }
 .switch { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
-.switch input[type="checkbox"] { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; }
+dialog .switch input[type="checkbox"] { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; }
