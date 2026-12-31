@@ -30,7 +30,7 @@ test("Suche: Serien mit nächstem Termin, Kommende zuerst, auch Markierungen und
 
 test("Offene Aufgaben: nur ohne Uhrzeit, ohne Serie, nicht abgehakt", () => {
   const s = state({ entries: [
-    entry({ id: "alt", date: "2026-12-15" }), entry({ id: "neu" }), entry({ id: "termin", time: "10:00" }),
+    entry({ id: "alt", date: "2026-12-20" }), entry({ id: "neu" }), entry({ id: "termin", time: "10:00" }),
     entry({ id: "serie", repeat: "weekly" }), entry({ id: "fertig", done: { "2026-12-29": true } }),
   ] });
   const ids = (monday) => M.openTasks(s, monday, "2026-12-31").map((e) => e.id);
