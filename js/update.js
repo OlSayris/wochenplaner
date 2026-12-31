@@ -60,6 +60,7 @@ const Updater = (() => {
     if (!NATIVE) { if (manual) toast("Updates gibt es nur in der Android-App"); return; }
     // Läuft schon etwas oder liegt bereit: nicht neu anfangen
     if (phase === "checking" || phase === "loading" || phase === "ready") { if (manual) $("#menuDlg").close(); return; }
+    const before = phase;   // schlägt die Prüfung fehl, bleibt der Balken, wie er war
     phase = "checking";
     try {
       const response = await fetch(LATEST, { cache: "no-store" });
@@ -68,7 +69,7 @@ const Updater = (() => {
       plan = planUpdate(await response.json(), window.APP_VERSION, native, localStorage.getItem(FAILED) || "");
     } catch (err) {
       console.warn(err);
-      phase = "idle";
+      phase = before;
       if (manual) toast("Update-Prüfung nicht möglich. Bist du online?");
       return;
     }
@@ -88,7 +89,10 @@ const Updater = (() => {
     bar("Wird neu gestartet", "");
     try {
       // Der Neustart bricht alles Laufende ab: erst fertig speichern und Erinnerungen planen
-      if (!Store.isBroken()) { await Store.save(state); await Notify.sync(state).catch(reportNotify); }
+      if (!Store.isBroken()) {
+        if (!(await Store.save(state))) throw new Error("Speichern fehlgeschlagen");
+        await Notify.sync(state).catch(reportNotify);
+      }
       await plugin().set({ id: bundle.id });
     } catch (err) {
       console.warn(err);
@@ -100,6 +104,7 @@ const Updater = (() => {
   function onButton() {
     if (phase === "ready") return restart();
     if (phase === "error") return download();
+    if (phase !== "apk") return;   // während einer Prüfung nichts auslösen
     toast("Download startet. Danach die APK öffnen und „Aktualisieren“ tippen.");
     setTimeout(() => { location.href = plan.apkUrl || FALLBACK_APK; }, 600);   // Capacitor öffnet den Browser
   }
