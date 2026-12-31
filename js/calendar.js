@@ -195,7 +195,14 @@ const Calendar = (() => {
 
     $("#calPrev").addEventListener("click", () => step(-1));
     $("#calNext").addEventListener("click", () => step(1));
-    $("#calToday").addEventListener("click", () => { shown = monthStart(dayKey(new Date())); render(); });
+    // Erst zum aktuellen Monat springen; steht er schon da, den heutigen Tag öffnen – nie wirkungslos
+    $("#calToday").addEventListener("click", () => {
+      const today = dayKey(new Date());
+      if (mode === "month" && sameMonth(shown, today)) return openDayView(today);
+      shown = monthStart(today);
+      mode = "month";
+      render();
+    });
     for (const t of document.querySelectorAll("[data-mode]")) t.addEventListener("click", () => { mode = t.dataset.mode; render(); });
     $("#markPresets").replaceChildren(...PRESETS.map((p) => {
       const b = color(el("button", { type: "button", class: "preset" }, sticker(p.text), el("span", { text: p.text })), p.color);
